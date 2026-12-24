@@ -3367,7 +3367,7 @@ const local=()=>get('arenaProfile')||{};
 async function push(){const s=await auth(),P=local(),nick=(P.nick||'').trim().slice(0,16)||'Игрок',ava=P.ava||'fire';
  if(ready!=s.id){await api('players?on_conflict=id',{method:'POST',body:{id:s.id,nick,ava},prefer:'resolution=ignore-duplicates'});ready=s.id}
  const room=NET.role=='host'&&NET.room&&!$('net').hidden&&!$('lob').hidden?NET.room:null;
- await api('players?id=eq.'+s.id,{method:'PATCH',body:{nick,ava,games:P.games||0,wins:P.wins||0,kills:P.kills||0,mastery:P.m||{},room,inv:room?NET.inv||null:null,seen:new Date().toISOString()}})}
+ await api('players?id=eq.'+s.id,{method:'PATCH',body:{nick,ava,games:P.games||0,wins:P.wins||0,kills:P.kills||0,mastery:P.m||{},room,inv:room?NET.inv||null:reply||null,seen:new Date().toISOString()}})}
 let wait=0;window.cloudSave=()=>{clearTimeout(wait);wait=setTimeout(()=>push().catch(()=>{}),800)};
 const beat=()=>{if(!document.hidden)push().then(invites).catch(()=>{})};setTimeout(beat,0);setInterval(beat,6000);new MutationObserver(()=>cloudSave()).observe($('lob'),{attributes:true});
 
@@ -3377,16 +3377,28 @@ const EL_={fire:'🔥',water:'💧',earth:'🪨',air:'🌪️'},HN={fire:'Ого
 const online=p=>Date.now()-Date.parse(p.seen)<45000;
 const line=p=>p.nick;
 function face(p,parent){const i=el('img',null,parent);i.src=heroPic(HN[p.ava]?p.ava:'fire');return i}
-function invite(f,mode){$('onl').click();$('nh').click();NET.size=mode=='duel'?1:2;NET.coop=mode=='coop'?1:0;NET.inv=f.id+':'+mode}
-function join(room){$('onl').click();$('rc').value=room;$('nj').click()}
-let asked='';
-async function invites(){if($('menu').hidden||document.querySelector('.sheet'))return;
+let asked='',reply='';
+function waiting(title,p,btn,onCancel){document.querySelectorAll('.sheet').forEach(x=>x.remove());
+ const s=sheet(title);face(p,s.body);const t=el('div',p.nick,s.body),c=s.d.lastChild;c.textContent=btn;s.d.dataset.duel=1;c.onclick=()=>{s.d.remove();onCancel()};return{...s,t}}
+const leave=()=>{$('nback').click();cloudSave()};
+function watch(s,ms,fn){const g0=G,iv=setInterval(()=>{if(!s.d.isConnected||(G!==g0&&G&&G.mode)){clearInterval(iv);s.d.remove();return}fn(()=>clearInterval(iv))},ms)}
+function invite(f,mode){$('onl').click();$('nh').click();NET.size=mode=='duel'?1:2;NET.coop=mode=='coop'?1:0;NET.inv=f.id+':'+mode;
+ const s=waiting(mode=='duel'?'Дуэль':'Совместная игра',f,mode=='duel'?'Отменить дуэль':'Отменить игру',leave);s.t.textContent='Ждём, пока '+f.nick+' примет…';
+ let n=0,go=0;watch(s,1000,stop=>{
+  if(NET.peers.some(p=>p.up)){if(!go){go=1;s.t.textContent='Начинаем бой…';setTimeout(()=>{if(s.d.isConnected){stop();s.d.remove();hostStart()}},800)}return}
+  if(++n%3==0&&NET.room){const room=NET.room;api('players?select=inv&id=eq.'+f.id).then(r=>{if(r[0]&&r[0].inv==ses.id+':no:'+room&&s.d.isConnected)s.t.textContent=f.nick+' отклонил приглашение.'}).catch(()=>{})}})}
+function join(p){$('onl').click();$('rc').value=p.room;$('nj').click();
+ const s=waiting('Подключение',p,'Отменить',leave);s.t.textContent='Соединяемся с '+p.nick+'…';let n=0;
+ watch(s,1000,()=>{if(++n==25)s.t.textContent='Не получается соединиться. Отмените и попробуйте снова.'})}
+async function invites(){if($('menu').hidden||document.querySelector('.sheet[data-duel]'))return;
  const rows=await api('players?select=*&inv=like.'+ses.id+':*');
- const p=rows.find(p=>p.room&&online(p));if(!p||asked==p.id+p.room)return;
+ const p=rows.find(p=>p.room&&!p.inv.includes(':no:')&&online(p)&&asked!=p.id+p.room);if(!p)return;
  const mine=await api(`friends?select=friend&owner=eq.${ses.id}&friend=eq.${p.id}`);
- if(!mine.length||document.querySelector('.sheet'))return;asked=p.id+p.room;
- const s=sheet('Приглашение');face(p,s.body);el('div',p.nick+(p.inv.endsWith(':duel')?' вызывает вас на дуэль':' зовёт играть в одной команде'),s.body);
- el('button','Принять',s.body).onclick=()=>{s.d.remove();join(p.room)}}
+ if(!mine.length||$('menu').hidden||document.querySelector('.sheet[data-duel]'))return;asked=p.id+p.room;
+ const s=waiting('Приглашение',p,'Отклонить',()=>{reply=p.id+':no:'+p.room;cloudSave();setTimeout(()=>reply='',30000)});
+ s.t.textContent=p.nick+(p.inv.endsWith(':duel')?' вызывает вас на дуэль':' зовёт играть в одной команде');
+ el('button','Принять',s.body).onclick=()=>{s.d.remove();join(p)};
+ watch(s,3000,()=>api('players?select=room&id=eq.'+p.id).then(r=>{if(s.d.isConnected&&(!r[0]||r[0].room!=p.room)){s.t.textContent='Приглашение отменено.';s.body.querySelector('button')?.remove()}}).catch(()=>{}))}
 function card(p){const s=sheet(line(p));face(p,s.body);el('div',`Матчей: ${p.games} · Побед: ${p.wins} · Убийств команды: ${p.kills}`,s.body);
  for(const k in HN)el('div',`${HN[k]}: ур. ${Math.min(50,1+Math.floor((p.mastery[k]||0)/100))}`,s.body)}
 
@@ -3413,7 +3425,7 @@ async function friends(){const s=sheet('Друзья'),top=el('div',null,s.body)
      if(ok)el('button','Статистика',r).onclick=()=>card(p);
      if(on){el('button','⚔️ Дуэль',r).onclick=()=>{s.d.remove();invite(p,'duel')};
       el('button','🤝 Вместе',r).onclick=()=>{s.d.remove();invite(p,'coop')};
-      if(p.room)el('button','Войти в игру',r).onclick=()=>{s.d.remove();join(p.room)}}
+      if(p.room)el('button','Войти в игру',r).onclick=()=>{s.d.remove();join(p)}}
      el('button',ok?'Удалить':'Отменить',r).onclick=()=>drop(p.id)}
    }catch(e){fail(e)}}
   load();const t=setInterval(()=>{if(!s.d.isConnected){clearInterval(t);return}load()},15000);
