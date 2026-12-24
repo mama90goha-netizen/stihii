@@ -3015,8 +3015,8 @@ btn.onclick=()=>{if(CFG.land)goLand();search()};
 <script>
 /* ---------- управление на ПК: выбор умения клавишей, ЛКМ - применить, ПКМ - отменить ---------- */
 (()=>{
-const DEF={s1:'KeyQ',s2:'KeyF',s3:'KeyE',s4:'KeyR',chat:'KeyT',voice:'KeyV',up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD'};
-const NAME={s1:'Умение 1',s2:'Умение 2',s3:'Умение 3',s4:'Умение 4',chat:'Чат',voice:'Голосовой чат',up:'Вверх',down:'Вниз',left:'Влево',right:'Вправо'};
+const DEF={s1:'KeyQ',s2:'KeyF',s3:'KeyE',s4:'KeyR',chat:'KeyT',voice:'KeyV',shop:'KeyB',up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD'};
+const NAME={s1:'Умение 1',s2:'Умение 2',s3:'Умение 3',s4:'Умение 4',chat:'Чат',voice:'Голосовой чат',shop:'Магазин',up:'Вверх',down:'Вниз',left:'Влево',right:'Вправо'};
 CFG.binds=Object.assign({},DEF,CFG.binds);
 let sel1=null,mx=innerWidth/2,my=innerHeight/2,wait=null;
 const playing=()=>G&&!G.over&&G.me&&$('set').hidden&&$('menu').hidden&&$('end').hidden;
@@ -3184,6 +3184,16 @@ function ui(){
  for(const k of new Set(m.bag.slice(0,6)))if(k&&I[k].use){const cd=Math.ceil(m.icd[k]||0),b=btn('<img src="'+IMG[k]+'">'+(cd?'<b>'+cd+'</b>':''));
   hold(b,k,()=>{const j=m.bag.indexOf(k);if(!m.dead&&!(m.icd[k]>0)&&j>=0&&j<6)send({op:'use',i:j})});acts.append(b)}
 }
+addEventListener('keydown',e=>{
+ if(e.repeat||editLay||/INPUT|TEXTAREA/.test(e.target.tagName))return;
+ if(e.code=='Escape'){const sh=document.querySelector('.sheet:not([data-duel])');
+  if(sh)sh.remove();else if(!el('pop').hidden&&!el('shp').hidden)close();
+  else if(!$('set').hidden)$('sback').click();else if(!$('menu').hidden)$('opt').click();else if(G&&!G.over&&G.me)$('gear').click();return}
+ if(!G||!G.me||G.over||el('shp').hidden)return;
+ if(e.code==CFG.binds.shop){if(popFor=='shop')close();else if(near())shop();else play('deny');return}
+ const d=/^(Digit|Numpad)([1-6])$/.exec(e.code);if(!d||Object.values(CFG.binds).includes(e.code))return;
+ const m=setup(),k=[...new Set(m.bag.slice(0,6))].filter(k=>k&&I[k].use)[d[2]-1];
+ if(k&&!m.dead&&!(m.icd[k]>0))send({op:'use',i:m.bag.indexOf(k)})});
 setInterval(ui,200);window.shopUI=ui;
 })();
 </script>
@@ -3386,12 +3396,13 @@ const leave=()=>{$('nback').click();cloudSave()};
 function watch(s,ms,fn){const g0=G,iv=setInterval(()=>{if(!s.d.isConnected||(G!==g0&&G&&G.mode)){clearInterval(iv);s.d.remove();return}fn(()=>clearInterval(iv))},ms)}
 function invite(f,mode){$('onl').click();$('nh').click();NET.size=mode=='duel'?1:2;NET.coop=mode=='coop'?1:0;NET.inv=f.id+':'+mode;
  const s=waiting(mode=='duel'?'Дуэль':'Совместная игра',f,mode=='duel'?'Отменить дуэль':'Отменить игру',leave);s.t.textContent='Ждём, пока '+f.nick+' примет…';
- let n=0,go=0;watch(s,1000,stop=>{
+ let n=0,go=0,seen=0;watch(s,1000,stop=>{
+  if(NET.peers.length&&!NET.peers.some(p=>p.up)){if(++seen>=15)s.t.textContent=f.nick+' откликнулся, но прямое соединение между устройствами не проходит (этап 2).'}
   if(NET.peers.some(p=>p.up)){if(!go){go=1;s.t.textContent='Начинаем бой…';setTimeout(()=>{if(s.d.isConnected){stop();s.d.remove();hostStart()}},800)}return}
   if(++n%3==0&&NET.room){const room=NET.room;api('players?select=inv&id=eq.'+f.id).then(r=>{if(r[0]&&r[0].inv==ses.id+':no:'+room&&s.d.isConnected)s.t.textContent=f.nick+' отклонил приглашение.'}).catch(()=>{})}})}
 function join(p){$('onl').click();$('rc').value=p.room;$('nj').click();
  const s=waiting('Подключение',p,'Отменить',leave);s.t.textContent='Соединяемся с '+p.nick+'…';let n=0;
- watch(s,1000,()=>{if(++n==25)s.t.textContent='Не получается соединиться. Отмените и попробуйте снова.'})}
+ watch(s,1000,()=>{if(++n>=20&&!(NET.host&&NET.host.up))s.t.textContent=NET.host?'Друг найден, но прямое соединение между устройствами не проходит (этап 2).':'Комната друга не отвечает (этап 1).'})}
 async function invites(){if($('menu').hidden||document.querySelector('.sheet[data-duel]'))return;
  const rows=await api('players?select=*&inv=like.'+ses.id+':*');
  const p=rows.find(p=>p.room&&!p.inv.includes(':no:')&&online(p)&&asked!=p.id+p.room);if(!p)return;
@@ -3440,6 +3451,28 @@ async function world(){const s=sheet('Топ мира');s.body.textContent='За
  }catch(e){s.body.textContent='Не получилось: '+e.message}}
 
 for(const[t,f]of[['🏆 Топ мира',world],['👥 Друзья',friends]]){const b=el('button',t);b.className='go alt';b.onclick=f;$('prof').after(b)}
+})();
+</script>
+<style>
+@media (hover:hover) and (pointer:fine) and (min-width:1000px) and (min-height:600px){
+#me{transform:scale(1.5);transform-origin:top left}
+#mid{transform:scale(1.5);transform-origin:top right}
+#skills{transform:scale(1.4);transform-origin:bottom right}
+#inv{left:50%;transform:translateX(-50%) scale(1.4);transform-origin:top center}
+#sbtn,#acts{transform:scale(1.4);transform-origin:top right}
+#pop{transform:translate(-50%,-50%) scale(1.35);max-height:68vh}
+.ov>*,.sheet>*{zoom:1.3}
+#acts{counter-reset:item}
+#acts button::before{counter-increment:item;content:counter(item);position:absolute;left:2px;top:0;z-index:1;font:700 11px sans-serif;color:#f2d06b}
+}
+</style>
+<script>
+/* интересные факты на экранах ожидания */
+(()=>{
+const F=['Каждые 2 секунды каждый герой получает 1 монету.','Покупать и продавать предметы можно только у своего источника.','Соберите сферы здоровья, маны, урона и скорости, и получится сфера четырёх элементов.','Победив вражеского героя, вы забираете четверть его монет.','При продаже предмета возвращается 90% его цены.','У зелий перезарядка 30 секунд.','Обсидиановое мастерство открывается на 30 уровне.','Выше всех стоит алмазное мастерство: с 45 уровня.','На компьютере магазин открывается клавишей B.'];
+const d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;bottom:10px;z-index:25;text-align:center;font:13px sans-serif;color:#f2d06b;background:#14252ae6;border-radius:10px;padding:8px;pointer-events:none';d.hidden=true;document.body.append(d);
+let i=Math.random()*F.length|0,t=0;
+setInterval(()=>{const on=!!document.querySelector('.sheet[data-duel]')||!$('net').hidden;if(on&&(d.hidden||++t>=10)){t=0;d.textContent='💡 '+F[i++%F.length]}d.hidden=!on},500);
 })();
 </script>
 </body>
