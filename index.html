@@ -173,7 +173,7 @@ input.tx{width:100%;box-sizing:border-box;background:var(--panel);color:var(--in
   <div id="cards"></div>
   <div class="row" id="msz"><button class="sm" id="m1">1 на 1</button><button class="sm" id="m2">2 на 2</button></div>
   <div class="row"><button class="go" id="go">Против ботов</button>
-  <button class="go alt" id="onl">По сети</button>
+  <button class="go alt" id="onl">Локальная сеть</button>
   <button class="go alt" id="opt">Настройки</button></div>
   <p id="howto">Телефон: левый джойстик двигает героя. Потяните кнопку умения, чтобы прицелиться, и отпустите; быстрый тап бьёт по ближайшему врагу. Водяной луч работает, пока держите кнопку. Отмена: уведите палец на ✕. Компьютер: WASD или стрелки, умения Q, F, E, R, ЛКМ применить, ПКМ отменить, T чат, V голос. Клавиши меняются в настройках. Монеты тратьте в магазине у источника.</p>
 </div>
@@ -218,7 +218,7 @@ input.tx{width:100%;box-sizing:border-box;background:var(--panel);color:var(--in
   <div class="row"><button class="go" id="inpick">Выбрать эту стихию</button><button class="go alt" id="inback">Назад</button></div>
 </div>
 <div id="net" class="ov" hidden>
-  <h1>По сети</h1>
+  <h1>Локальная сеть</h1>
   <p id="nst"></p>
   <div id="n0" class="row"><button class="go" id="nh">Создать комнату</button></div>
   <div id="nj0" class="box"><label>Или введите код комнаты друга:</label><input class="tx" id="rc" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="•••••"><button class="sm" id="nj">Войти</button></div>
@@ -2976,7 +2976,7 @@ for(const name in STYLE){const base=window[name],S=STYLE[name];
 (()=>{
 let gen=0;
 const close0=closeNet;closeNet=function(){gen++;close0()};
-const btn=document.createElement('button');btn.id='quick';btn.className='go';btn.textContent='⚡ Быстрая игра';
+const btn=document.createElement('button');btn.id='quick';btn.className='go';btn.textContent='⚡ Онлайн игра';
 $('onl').before(btn);btn.hidden=!window.RTCPeerConnection;
 async function search(note){
  closeNet();const my=gen,alive=()=>my===gen,id=rid();let peer='',room='',until=0,done=0;const t0=Date.now();
@@ -3066,7 +3066,7 @@ const open0=openSet;openSet=function(f){open0(f);hide()};
 </script>
 <script>
 /* ---------- проверка версии: при каждом обновлении игры увеличивайте GAME_VER ---------- */
-const GAME_VER=12;
+const GAME_VER=13;
 (()=>{
 if(!/^https?:/.test(location.protocol))return;
 let bar=null;
@@ -3278,11 +3278,131 @@ $('howto').textContent='Phone: move with the left stick. Drag an ability button 
 const D=Object.entries(Object.fromEntries(`Чувствительность джойстика движения|Movement stick sensitivity;Чувствительность прицеливания способностей|Ability aim sensitivity;Чем выше значение, тем меньше нужно двигать пальцем до края джойстика.|The higher the value, the less you move your finger to reach the stick edge.;Громкость звука|Sound volume;Выключить звук|Mute sound;Вернуть стандартные|Restore defaults;Настройки|Settings;Общие|General;Графика|Graphics;Клавиши|Controls;Качество графики|Graphics quality;Картошка|Potato;Слабая|Low;Средняя|Medium;Максимальная|Maximum;Шейдеры (свечение, цвет, виньетка)|Shaders (glow, color, vignette);Против ботов|Play vs bots;Быстрая игра|Quick match;По сети|Online;Персонажи|Characters;1 на 1|1 v 1;2 на 2|2 v 2;Огненный шар|Fireball;Волна жара|Heat wave;Инферно|Inferno;Метеор|Meteor;Водяной луч|Water beam;Исцеление|Heal;Цунами|Tsunami;Водная ловушка|Water trap;Каменный удар|Stone strike;Каменный щит|Stone shield;Землетрясение|Earthquake;Валун|Boulder;Ветряная очередь|Wind burst;Рывок|Dash;Торнадо|Tornado;Порыв|Gust;Огонь|Fire;Вода|Water;Камень|Stone;Воздух|Air;Пассивка с|Passive from;ур.|lvl;Ур.|Lv.;Убийства команд|Team kills;Убийства|Kills;Магазин — монеты|Shop — coins;Магазин|Shop;Закрыть|Close;Зелье исцеления|Healing potion;Зелье маны|Mana potion;Фиолетовое яблоко|Purple apple;Защитная шапка|Guard hat;Сфера здоровья|Health orb;Сфера маны|Mana orb;Сфера урона|Damage orb;Сфера скорости|Speed orb;Сфера четырёх элементов|Four elements orb;Активное|Active;Пассивное|Passive;Перезарядка|Cooldown;маны|mana;защиты|armor;скорости|speed;к урону|damage;ХП|HP;В запасные|To reserve;В активные|To active;Продать за|Sell for;только у источника|fountain only;Бросить на землю|Drop;Уровень|Level;Опыт|XP;Восстановление маны|Mana regen;Восстановление HP|HP regen;Мана|Mana;Скорость|Speed;замедлен|slowed;Защита|Armor;Бонус к урону|Damage bonus;Урон способности|Ability damage;Монеты|Coins;Источник|Fountain;Отмена|Cancel;Назад|Back;Сбросить|Reset;Ищем соперника|Searching for opponent;Соперник найден! Подключаемся|Opponent found! Connecting;Победа|Victory;Поражение|Defeat;Показывать FPS и пинг|Show FPS and ping`.split(';').map(x=>x.split('|')))).sort((a,b)=>b[0].length-a[0].length);
 const LONG=[["в браузере. Выбер", "Browser mage arena: pick fire, water, stone or air and destroy the enemy base."], ["Мини-", "Mini MOBA"], ["Перетащите кнопки", "Drag the ability buttons, cancel, stick, shop and items wherever you like."], ["Быстрый замах", "Quick windup: the mage pulls the staff back, the spark swells, then a sharp throw with light recoil."], ["Вспышка и искры на посохе", "Staff flash, a ball with a flame tail and smoke; on hit sparks, a ring and a burst of fire. The target burns."], ["Маг обеими руками тянет", "The mage draws the staff back, gathers heat, then thrusts both arms forward."], ["Конус жара", "A 222-unit cone of heat with wavy arcs, flames and sparks. Targets inside burn for 3 s."], ["Маг поднимает посох над головой (он", "The mage raises the staff, an aura flares, then slams it down."], ["Пунктирное кольцо на 200", "A 200-unit ring; sparks spiral in, then a shockwave, fire whirls and pillars. Enemies are pulled in and burn for 4 s."], ["Короткий замах, затем посох", "A short windup, the staff goes up and the mage calls a meteor."], ["Сразу появляется красная", "A red 140-unit zone with a 1 s timer; the meteor falls with a fiery tail, shockwaves and a crater. Burn 5 s."], ["Маг сводит обе руки вперёд", "The mage holds both hands forward while the beam flows."], ["Луч из нескольких", "A layered water beam with a bright core. The target is slowed and takes damage every 0.35 s."], ["Маг приседает и поднимает сведённые", "The mage crouches, gathers water, then flings the arms apart with a small hop."], ["Волна воды расходится", "A 164-unit water wave: allies inside heal 40, enemies take 22 damage."], ["Маг оседает", "The mage draws water back, then throws both arms forward."], ["Широкая волна", "A wide crescent wave flies 400 units, leaves a wet trail, pierces, pushes and hits for 55."], ["Маг сводит ладони, между", "A water orb forms between the palms and is lobbed at a point."], ["Шар по дуге", "The orb lands with a splash and a puddle. Targets within 100 are trapped in bubbles for 2 s, then slowed."], ["Голем отводит правый", "The golem winds up and strikes in an arc. Cooldown 0.75 s."], ["В момент удара по дуге", "A 90° stone shockwave with range 100 and cracks; targets in the arc take 20 damage."], ["Голем скрещивает", "The golem crosses its fists, green light runs along the cracks. The shield lasts 4 s."], ["Из земли выламываются", "Six stone slabs circle under a green dome; damage to the shield is halved."], ["Голем высоко", "The golem raises both fists and slams the ground."], ["В момент удара экран", "The screen shakes, rings and cracks spread 130 units. Targets take 22 damage and are stunned for 2.5 s."], ["Голем приседает и вырывает", "The golem tears a boulder from the ground, lifts it and hurls it."], ["Глыба с мхом", "A mossy boulder flies 250 units, shatters, deals 35 damage and stuns for 1 s."], ["Маг на мгновение", "The mage throws three quick casts: right, left, right."], ["Три ветряных", "Three spinning wind blades (640 units/s), 3 damage each."], ["Маг приседает и подтягивает", "The mage crouches, then dashes forward."], ["Облачко пыли", "Dust, speed lines and afterimages. The dash covers 250 units in 0.16 s."], ["Маг раскручивается", "The mage spins to gather wind, then throws it at the target."], ["В точке на дистанции", "A tornado of radius 150 at distance 200 pulls targets in and deals 30 damage."], ["Маг присаживается", "The mage gathers air, then spreads the arms with a hop."], ["От мага расходится", "A 150-unit wind ring knocks enemies back, deals 20 damage and slows for 1.5 s."], ["Телефон: левый", "Phone: move with the left stick, drag an ability to aim and release. PC: WASD, Q F E R, left click cast, right click cancel, T chat, V voice."], ["ЛКМ: применить", "Left click: cast, right click: cancel. Tap a button, then press a new key."], ["За каждый уровень", "Each level (max 20): HP +5%, mana +3, mana regen +0.1/s, speed +1%. HP regenerates 1.2/s, faster at the fountain."], ["Не удалось соединиться. Возможно", "Could not connect. The network may block direct connections. Try another network or connect with codes manually."], ["Комната создана", "Room created. Send the code to friends; bots fill empty places."], ["Комната не отвечает", "The room is not responding. Check the code and that the host is still waiting."], ["Создайте комнату и отправьте", "Create a room and send friends its code, or enter a friend's code."], ["Проверьте интернет", "Check your internet, turn off VPN or ad blocker, try another network, or connect with codes manually."], ["Браузер не разрешил", "The browser refused rotation lock. Turn on auto-rotate and hold the phone sideways."], ["Полноэкранный режим включён", "Fullscreen is on. If the screen did not rotate, enable auto-rotate and turn the phone."]];
 for(const x of [["Выберите стихию, пройдите вместе с миньонами мимо башен и разрушите вражескую базу. База уязвима, когда пали обе её башни.", "Pick an element, push past the towers and destroy the enemy base."], ["замедляет самого мага на 65% во время применения", "slows the caster by 65% while casting"], ["оглушённые получают на 25% больше урона от всех", "stunned targets take 25% more damage"], ["замедление начинается после оглушения", "slow starts after the stun"], ["способности поджигают врагов", "abilities set enemies on fire"], ["водяной луч замедляет врагов", "the water beam slows enemies"], ["«Каменное сердце»: при смертельном уроне остаётся 1 здоровье, мана обнуляется и на 3 с появляется неуязвимость, раз в 60 с", "Stone Heart: lethal damage leaves 1 HP, drains mana and grants 3 s of invulnerability, once per 60 s"], ["10% шанс, что обычная атака врага промахнётся", "10% chance an enemy basic attack misses"], ["Вернитесь", "Return"], ["Изменить расположение кнопок", "Edit button layout"], ["Горизонтальный режим на весь экран", "Fullscreen landscape"], ["Включать горизонтальный режим при старте боя", "Use landscape when a battle starts"], ["Размер кнопок", "Button size"], ["Размер джойстика", "Stick size"], ["Выйти в лобби", "Leave to lobby"], ["Играть снова", "Play again"], ["Выбрать эту стихию", "Pick this element"], ["Выбрать", "Select"], ["Смотреть", "View"], ["Анимации этой стихии ещё в работе.", "Animations are still in progress."], ["Анимации атак", "Attack animations"], ["Анимация голема.", "Golem animation."], ["Анимация мага.", "Mage animation."], ["Анимация персонажа.", "Character animation."], ["Эффекты.", "Effects."], ["Повтор", "Replay"], ["Все подряд", "Play all"], ["Замедление", "Slow motion"], ["выкл", "off"], ["вкл", "on"], ["вне конуса", "outside cone"], ["вне зоны", "outside zone"], ["вне радиуса", "out of range"], ["в радиусе", "in range"], ["вне дуги", "outside arc"], ["в дуге", "in arc"], ["союзник", "ally"], ["враг", "enemy"], ["мимо", "miss"], ["Мимо", "Miss"], ["цель", "target"], ["перезарядка", "cooldown"], ["скорость снаряда", "projectile speed"], ["расход", "cost"], ["маны/с", "mana/s"], ["мана", "mana"], ["лечение союзников", "heals allies"], ["за тик", "per tick"], ["урон", "damage"], ["радиус", "radius"], ["дальность", "range"], ["очередь из", "burst of"], ["горение", "burn"], ["оглушение", "stun"], ["замедление", "slow"], ["притягивает врагов", "pulls enemies"], ["отталкивает врагов", "pushes enemies"], ["пробивает цели", "pierces"], ["длится", "lasts"], ["рывок", "dash"], ["задержка", "delay"], ["Здоровье", "Health"], ["Способность", "Ability"], ["Пассивка активна", "Passive active"], ["Пассивка", "Passive"], ["Каменное сердце", "Stone Heart"], ["макс.", "max"], ["Восстановление ХП", "HP regen"], ["опыт ×", "XP ×"], ["Возрождение через", "Respawn in"], ["Оглушение", "Stun"], ["Вражеская база разрушена.", "Enemy base destroyed."], ["Ваша база разрушена.", "Your base was destroyed."], ["Убийства героев", "Hero kills"], ["Одноразовое", "Consumable"], ["Пассивное", "Passive"], ["Крафт из 4 сфер", "Crafted from 4 orbs"], ["к урону", "damage"], ["Предметы", "Items"], ["Крафты", "Crafting"], ["Всего:", "Total:"], ["осталось:", "left:"], ["Магазин — монеты", "Shop — coins"], ["Умение", "Skill"], ["Голосовой чат", "Voice chat"], ["Вверх", "Up"], ["Вниз", "Down"], ["Влево", "Left"], ["Вправо", "Right"], ["Пробел", "Space"], ["нажмите клавишу", "press a key"], ["Микрофон", "Mic"], ["Кто вас слышит", "Who hears you"], ["Сообщение", "Message"], ["Чат", "Chat"], ["Броня", "Armor"], ["Готово", "Done"], ["Играть удобнее, если повернуть телефон горизонтально.", "Turn your phone sideways for better play."], ["Развернуть", "Rotate"], ["Не надо", "No thanks"], ["Создать комнату", "Create room"], ["Или введите код комнаты друга", "Or enter a friend's room code"], ["Войти", "Join"], ["Поделиться кодом", "Share code"], ["Начать бой", "Start battle"], ["Не соединяется? Подключиться кодами вручную (только 1 на 1)", "No connection? Connect with codes (1 v 1 only)"], ["Создать игру", "Create game"], ["Присоединиться", "Join game"], ["Копировать", "Copy"], ["Отправить", "Send"], ["Вставьте код сюда", "Paste the code here"], ["Вставить", "Paste"], ["Далее", "Next"], ["По сети", "Online"], ["Соединено. Ждём начала боя", "Connected. Waiting for the battle"], ["Соединение потеряно", "Connection lost"], ["Игрок вышел, его заменил бот", "A player left, a bot took over"], ["Ваша стихия", "Your element"], ["Команда", "Team"], ["сменить команду", "switch team"], ["Создатель", "Host"], ["Вы в комнате", "You are in the room"], ["Ждём, когда создатель начнёт бой.", "Waiting for the host to start."], ["Игрок", "Player"], ["подключается", "connecting"], ["Бот", "Bot"], ["Режим:", "Mode:"], ["Создаём комнату", "Creating room"], ["Код комнаты", "Room code"], ["Код скопирован.", "Code copied."], ["Введите код из 5 символов.", "Enter the 5-character code."], ["Ищем комнату", "Looking for the room"], ["Ждём ответ создателя", "Waiting for the host"], ["Шаг", "Step"], ["Отправьте этот код сопернику.", "Send this code to your opponent."], ["Подключить", "Connect"], ["Ждём подключения", "Waiting for connection"], ["Ошибка", "Error"], ["Принять", "Accept"], ["Горизонтальный режим включён.", "Landscape mode on."], ["В сетевом бою игра не останавливается.", "Online battles do not pause."], ["Игра на паузе.", "Game paused."], ["Точно выйти? Бой будет прерван", "Leave? The battle will end"], ["Если игра тормозит, выключите шейдеры.", "If the game lags, turn off shaders."], ["Это устройство не поддерживает шейдеры.", "This device does not support shaders."], ["Не получилось соединиться, ищем снова", "Could not connect, searching again"], ["Вышла новая версия игры. Нажмите, чтобы обновить", "A new version is out. Tap to update"], ["Отмена", "Cancel"], ["ур.", "lvl"], ["скорости", "speed"], ["защиты", "armor"], ["сфер", "orbs"]]){const i=D.findIndex(y=>y[0]==x[0]);if(i>=0)D[i]=x;else D.push(x)}D.sort((a,b)=>b[0].length-a[0].length);
+D.unshift(['Онлайн игра','Online match']);
+D.unshift(['Локальная сеть','Local network']);
 const cache=new Map();
 const tr=v=>{if(typeof v!='string'||!/[а-яё]/i.test(v))return v;const long=LONG.find(x=>v.trim().startsWith(x[0]));if(long)return long[1];let r=cache.get(v);if(r===undefined){r=v.replaceAll('ХП','HP');for(const[a,b]of D)r=r.replaceAll(a,b);r=r.replace(/(\d) ?с(?![а-яё])/g,'$1 s').replaceAll('/с','/s').replace(/ ед\.?/g,' units').replace(/(^| )с (?=\d+ lvl)/g,'$1from ').replaceAll(' и ',' and ');if(cache.size<3000)cache.set(v,r)}return r};
 const node=n=>{if(n.nodeType==3){const t=tr(n.data);if(t!==n.data)n.data=t}else if(n.nodeType==1&&!/SCRIPT|STYLE/.test(n.tagName))n.childNodes.forEach(node)};
 node(document.body);new MutationObserver(l=>{for(const m of l){if(m.type=='characterData')node(m.target);else m.addedNodes.forEach(node)}}).observe(document.body,{subtree:true,childList:true,characterData:true});
 const P=CanvasRenderingContext2D.prototype,ft=P.fillText;P.fillText=function(t,...a){return ft.call(this,tr(t),...a)};
+})();
+</script>
+<style>
+#hurtfx{position:fixed;inset:0;pointer-events:none;z-index:5;box-shadow:inset 0 0 60px 18px #ff1f1fcc;opacity:0;transition:opacity .35s}
+.sheet{position:fixed;inset:0;z-index:20;background:#0b1417;color:#eaf0e8;overflow:auto;padding:14px;font:14px sans-serif;text-align:center}
+.sheet>*{max-width:560px;margin:8px auto}.sheet button,#mstat,#prof{font:700 14px sans-serif;border:0;border-radius:10px;padding:10px 16px;background:#2a3f43;color:#fff;margin:4px}
+.sheet img{width:64px;height:64px;border-radius:50%;border:3px solid transparent;vertical-align:middle}.sheet img.on{border-color:#f2d06b}
+.sheet input{font:700 16px sans-serif;padding:8px;border-radius:8px;text-align:center}.sheet table{width:100%;border-collapse:collapse;text-align:left}.sheet td,.sheet th{border-bottom:1px solid #ffffff22;padding:5px}
+</style>
+<div id="hurtfx"></div>
+<script>
+/* ---------- профиль, мастерство, статистика матча, красное свечение ---------- */
+(()=>{
+let P={nick:'Игрок',ava:'fire',games:0,wins:0,kills:0,m:{}};
+try{Object.assign(P,JSON.parse(localStorage.getItem('arenaProfile'))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem('arenaProfile',JSON.stringify(P))}catch(e){};window.cloudSave&&cloudSave()};
+const EN=()=>CFG.lang=='en',T=(r,e)=>EN()?e:r;
+const RANKS=[[45,'Алмазное','Diamond','#9be8ff'],[40,'Изумрудное','Emerald','#3ddc84'],[35,'Лазуритовое','Lapis','#4a6cff'],[30,'Обсидиановое','Obsidian','#9b6cff'],[25,'Рубиновое','Ruby','#ff4d6d'],[20,'Золотое','Gold','#f2d06b'],[15,'Железное','Iron','#c9ced6'],[10,'Медное','Copper','#d9874a'],[5,'Каменное','Stone','#9a9a92'],[1,'Деревянное','Wood','#a9764a']];
+const HERO={fire:['Огонь','Fire','drawFireMage'],water:['Вода','Water','drawWaterMage'],earth:['Камень','Stone','drawEarthMage'],air:['Воздух','Air','drawAirNinja']};
+const PICS={};
+function pic(el){if(PICS[el])return PICS[el];const o=document.createElement('canvas');o.width=o.height=96;const c=o.getContext('2d');
+ const g0=G;if(!G)G={time:1,u:[],fx:[],heroes:[]};X.save();X.setTransform(1,0,0,1,0,0);X.fillStyle='#1d3a3e';X.fillRect(0,0,96,96);X.translate(48,48);X.scale(1.6,1.6);X.translate(-48,-48);
+ try{window[HERO[el][2]]({x:48,y:48,r:16,face:0,id:-5,el,t:'h',team:0,hp:1,mh:1,cds:[0,0,0,0],mv:{x:0,y:0}},'#f2d06b')}catch(e){}
+ X.restore();G=g0;c.drawImage(X.canvas,0,0,96,96,0,0,96,96);return PICS[el]=o.toDataURL()}
+function sheet(html){const d=document.createElement('div');d.className='sheet';d.innerHTML=html;const b=document.createElement('button');b.textContent=T('Закрыть','Close');b.onclick=()=>d.remove();d.append(b);document.body.append(d);return d}
+function profile(){const rows=Object.keys(HERO).map(k=>{const lv=Math.min(50,1+Math.floor((P.m[k]||0)/100)),r=RANKS.find(r=>lv>=r[0]);return`<tr><td>${HERO[k][EN()?1:0]}</td><td style="color:${r[3]}">◆ ${r[EN()?2:1]} ${T('мастерство','mastery')}</td><td>${T('ур.','lvl')} ${lv}</td></tr>`}).join('');
+ const d=sheet(`<h2>${T('Профиль','Profile')}</h2><div><input id="pnick" maxlength="16"></div><div>${Object.keys(HERO).map(k=>`<img data-a="${k}" src="${pic(k)}" class="${P.ava==k?'on':''}">`).join(' ')}</div>
+ <div>${T('Матчей','Matches')}: ${P.games} · ${T('Побед','Wins')}: ${P.wins} (${P.games?Math.round(P.wins/P.games*100):0}%) · ${T('Убийств команды','Team kills')}: ${P.kills}</div><table>${rows}</table>`);
+ const n=d.querySelector('#pnick');n.value=P.nick;n.oninput=()=>{P.nick=n.value;save()};
+ d.querySelectorAll('img').forEach(i=>i.onclick=()=>{P.ava=i.dataset.a;save();d.querySelectorAll('img').forEach(x=>x.className=x==i?'on':'')})}
+const pb=document.createElement('button');pb.id='prof';pb.textContent=T('👤 Профиль','👤 Profile');$('onl').after(pb);
+/* запись матча: раз в полсекунды */
+const NM={heal:['Зелье исцеления','Healing potion'],mana:['Зелье маны','Mana potion'],apple:['Яблоко','Apple'],hat:['Шапка','Hat'],green:['Сфера здоровья','Health orb'],blue:['Сфера маны','Mana orb'],red:['Сфера урона','Damage orb'],yellow:['Сфера скорости','Speed orb'],quad:['Сфера 4 элементов','4 elements orb']};
+let rec=null,last=null;
+function track(h,s){const bag=(h.bag||[]).filter(x=>x),c=h.coins||0;if(c>s.c)s.sum+=c-s.c;
+ const old=s.bag.slice();for(const k of bag){const i=old.indexOf(k);if(i>=0)old.splice(i,1);else if(c<s.c||k=='quad')s.buy.push([G.time,k])}s.c=c;s.bag=bag}
+setInterval(()=>{
+ if(!G||!G.me){rec=null;return}
+ const foe=G.u.find(u=>u.t=='h'&&u.team!=G.me.team);
+ if(!rec||rec.g!==G){rec={g:G,a:{c:0,sum:0,bag:[],buy:[]},b:{c:0,sum:0,bag:[],buy:[]},m:[[0,0]],done:0};$('mstat')?.remove()}
+ if(rec.done)return;track(G.me,rec.a);if(foe)track(foe,rec.b);
+ const n=Math.floor(G.time/60);while(rec.m.length<=n)rec.m.push([rec.a.sum,rec.b.sum]);
+ if(G.over||!$('end').hidden){rec.done=1;rec.m.push([rec.a.sum,rec.b.sum]);rec.t=G.time;last=rec;
+  const k=G.kills[G.me.team]||0,win=(G.kills&&$('end').textContent.match(/Победа|Victory/))?1:0,el=G.me.el;
+  setTimeout(()=>{const w=/Победа|Victory/.test($('end').textContent)?1:0;P.games++;P.wins+=w;P.kills+=k;P.m[el]=(P.m[el]||0)+(w?100:50)+k*10;save()},300);
+  const b=document.createElement('button');b.id='mstat';b.textContent=T('📈 Статистика матча','📈 Match stats');b.onclick=stats;$('end').append(b)}
+},500);
+function stats(){const R=last,m=R.m,top=Math.max(10,...m.flat()),line=(j,c)=>`<polyline fill="none" stroke="${c}" stroke-width="3" points="${m.map((v,i)=>(i/(m.length-1)*300+5)+','+(125-v[j]/top*120)).join(' ')}"/>`;
+ const names=(s,i)=>s.buy.filter(x=>x[0]>=i*60&&x[0]<(i+1)*60).map(x=>NM[x[1]][EN()?1:0]).join(', ')||'—';
+ let rows='';for(let i=0;i<m.length-1;i++){const [a,b]=m[i+1],d=a-b;rows+=`<tr><td>${i+1}</td><td>${a-m[i][0]} 🪙<br><small>${names(R.a,i)}</small></td><td>${b-m[i][1]} 🪙<br><small>${names(R.b,i)}</small></td><td style="color:${d<0?'#ff6b6b':'#5fd68a'}">${d>0?'+':''}${d}</td></tr>`}
+ sheet(`<h2>${T('Статистика матча','Match stats')}</h2><div><b style="color:#5fd68a">● ${T('Вы','You')}: ${R.a.sum}</b> &nbsp; <b style="color:#ff6b6b">● ${T('Враг','Enemy')}: ${R.b.sum}</b></div>
+ <svg viewBox="0 0 310 140" style="width:100%">${line(0,'#5fd68a')}${line(1,'#ff6b6b')}<text x="5" y="138" fill="#999" font-size="9">0</text><text x="305" y="138" fill="#999" font-size="9" text-anchor="end">${Math.ceil(R.t/60)} ${T('мин','min')}</text></svg>
+ <table><tr><th>${T('Мин','Min')}</th><th>${T('Вы','You')}</th><th>${T('Враг','Enemy')}</th><th>±</th></tr>${rows}</table>`)}
+pb.onclick=profile;
+/* красное свечение при уроне */
+if(CFG.hurt==null)CFG.hurt=1;let hp=0,off=0;
+setInterval(()=>{if(!G||!G.me){hp=0;return}if(CFG.hurt&&G.me.hp<hp-2){$('hurtfx').style.opacity=1;clearTimeout(off);off=setTimeout(()=>$('hurtfx').style.opacity=0,250)}hp=G.me.hp},100);
+const l=document.createElement('label');l.className='ck';l.innerHTML='<input type="checkbox">'+T('Красное свечение при уроне','Red glow when hit');
+const ck=l.firstChild;ck.checked=!!CFG.hurt;ck.onchange=()=>{CFG.hurt=ck.checked?1:0;saveCfg()};$('cksh').closest('.box').append(l);
+})();
+</script>
+<script>
+/* ---------- Supabase: профиль, друзья, топ мира ---------- */
+(()=>{
+const URL_='https://bwddjiywejcooxaadgmv.supabase.co',KEY='sb_publishable_3Gv_GRq4lEv2TiWlHc3ivA__RM7dQmj';
+const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let ses=get('sb_sess'),busy=null,ready=null;
+async function call(path,{method='GET',body,token,prefer}={}){
+ const h={apikey:KEY,'Content-Type':'application/json'};if(token)h.Authorization='Bearer '+token;if(prefer)h.Prefer=prefer;
+ const r=await fetch(URL_+path,{method,headers:h,body:body&&JSON.stringify(body)}),t=await r.text(),d=t?JSON.parse(t):null;
+ if(!r.ok){const e=new Error(d&&(d.message||d.msg||d.error_description)||'Ошибка '+r.status);e.status=r.status;throw e}return d}
+function auth(){if(ses&&ses.exp>Date.now()+60000)return Promise.resolve(ses);
+ return busy||(busy=(async()=>{let d=null;
+  if(ses)try{d=await call('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:ses.ref}})}catch(e){if(e.status!=400&&e.status!=401)throw e}
+  if(!d)d=await call('/auth/v1/signup',{method:'POST',body:{}});
+  ses={tok:d.access_token,ref:d.refresh_token,id:d.user.id,exp:Date.now()+d.expires_in*1000};put('sb_sess',ses);return ses})().finally(()=>busy=null))}
+const api=async(p,o={})=>call('/rest/v1/'+p,{...o,token:(await auth()).tok});
+const local=()=>get('arenaProfile')||{};
+async function push(){const s=await auth(),P=local(),nick=(P.nick||'').trim().slice(0,16)||'Игрок',ava=P.ava||'fire';
+ if(ready!=s.id){await api('players?on_conflict=id',{method:'POST',body:{id:s.id,nick,ava},prefer:'resolution=ignore-duplicates'});ready=s.id}
+ const room=NET.role=='host'&&NET.room&&!$('net').hidden&&!$('lob').hidden?NET.room:null;
+ await api('players?id=eq.'+s.id,{method:'PATCH',body:{nick,ava,games:P.games||0,wins:P.wins||0,kills:P.kills||0,mastery:P.m||{},room,seen:new Date().toISOString()}})}
+let wait=0;window.cloudSave=()=>{clearTimeout(wait);wait=setTimeout(()=>push().catch(()=>{}),800)};
+const beat=()=>{if(!document.hidden)push().catch(()=>{})};beat();setInterval(beat,15000);new MutationObserver(()=>cloudSave()).observe($('lob'),{attributes:true});
+
+const el=(tag,text,parent)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(parent)parent.append(e);return e};
+function sheet(title){const d=el('div');d.className='sheet';el('h2',title,d);const body=el('div',null,d);el('button','Закрыть',d).onclick=()=>d.remove();document.body.append(d);return{d,body}}
+const EL_={fire:'🔥',water:'💧',earth:'🪨',air:'🌪️'},HN={fire:'Огонь',water:'Вода',earth:'Камень',air:'Воздух'};
+const online=p=>Date.now()-Date.parse(p.seen)<45000;
+const line=p=>(EL_[p.ava]||'')+' '+p.nick;
+function card(p){const s=sheet(line(p));el('div',`Матчей: ${p.games} · Побед: ${p.wins} · Убийств команды: ${p.kills}`,s.body);
+ for(const k in HN)el('div',`${HN[k]}: ур. ${Math.min(50,1+Math.floor((p.mastery[k]||0)/100))}`,s.body)}
+
+async function friends(){const s=sheet('Друзья'),top=el('div',null,s.body),list=el('div','Загрузка…',s.body);
+ const fail=e=>list.textContent='Не получилось: '+e.message;
+ try{await push();const me=(await api('players?select=code&id=eq.'+ses.id))[0];
+  el('div','Ваш ID: '+me.code,top);const inp=el('input',null,top);inp.placeholder='ID друга';inp.maxLength=8;
+  el('button','Добавить',top).onclick=async()=>{try{const c=inp.value.trim().toLowerCase();
+    const f=(await api('players?select=id&code=eq.'+encodeURIComponent(c)))[0];
+    if(!f||f.id==ses.id){list.textContent=f?'Это ваш ID.':'Игрок не найден.';return}
+    await api('friends',{method:'POST',body:{owner:ses.id,friend:f.id},prefer:'resolution=ignore-duplicates'});inp.value='';load()}catch(e){fail(e)}};
+  async function load(){try{const rows=await api('friends?select=players!friends_friend_fkey(*)&owner=eq.'+ses.id);
+    list.textContent=rows.length?'':'Пока нет друзей. Отправьте им свой ID.';
+    for(const{players:p}of rows){const r=el('div',null,list),on=online(p);el('div',(on?'🟢 ':'⚪ ')+line(p)+(on?' · в сети':' · не в сети'),r);
+     el('button','Статистика',r).onclick=()=>card(p);
+     if(on&&p.room)el('button','Войти в игру',r).onclick=()=>{s.d.remove();$('onl').click();$('rc').value=p.room;$('nj').click()};
+     el('button','Удалить',r).onclick=()=>api(`friends?owner=eq.${ses.id}&friend=eq.${p.id}`,{method:'DELETE'}).then(load,fail)}}catch(e){fail(e)}}
+  load();const t=setInterval(()=>{if(!s.d.isConnected){clearInterval(t);return}load()},15000);
+ }catch(e){fail(e)}}
+
+async function world(){const s=sheet('Топ мира');s.body.textContent='Загрузка…';
+ try{await push();const rows=await api('players?select=*&games=gt.0&order=wins.desc,kills.desc&limit=50');
+  s.body.textContent=rows.length?'':'Пока никто не сыграл ни одного матча.';
+  rows.forEach((p,i)=>el('button',`${i+1}. ${line(p)} — побед: ${p.wins}`,el('div',null,s.body)).onclick=()=>card(p))
+ }catch(e){s.body.textContent='Не получилось: '+e.message}}
+
+for(const[t,f]of[['🏆 Топ мира',world],['👥 Друзья',friends]]){const b=el('button',t);b.className='go alt';b.onclick=f;$('prof').after(b)}
 })();
 </script>
 </body>
