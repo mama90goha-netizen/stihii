@@ -2568,7 +2568,7 @@ const gathered=pc=>new Promise(res=>{if(pc.iceGatheringState=='complete')return 
  pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState=='complete')res()});
  let early=0;const soon=()=>{if(!early&&pc.localDescription&&/typ srflx/.test(pc.localDescription.sdp))early=setTimeout(res,400)};
  pc.addEventListener('icecandidate',soon);soon();setTimeout(res,4000)});
-function closeNet(){try{vcOff();for(const[k,g]of[...VC.gains]){try{g.disconnect()}catch(e){}}VC.gains.clear()}catch(e){}
+function closeNet(){$('net').querySelector('h1').textContent='Локальная сеть';NET.quick=0;try{vcOff();for(const[k,g]of[...VC.gains]){try{g.disconnect()}catch(e){}}VC.gains.clear()}catch(e){}
 for(const p of NET.peers)try{p.pc&&p.pc.close()}catch(e){}
  try{NET.host&&NET.host.pc&&NET.host.pc.close()}catch(e){}
  busClose();
@@ -2577,7 +2577,7 @@ for(const p of NET.peers)try{p.pc&&p.pc.close()}catch(e){}
 function newPeer(){const pc=new RTCPeerConnection(ICE),p={id:++PID,pc,rel:null,fast:null,up:0,slot:-1,el:'fire',gone:0};
  pc.onconnectionstatechange=()=>{if(pc.connectionState=='failed')peerLost(p,1)};pc.ontrack=e=>onTrack(p,e);return p}
 function chk(p){if(p.rel&&p.fast&&p.rel.readyState=='open'&&p.fast.readyState=='open'&&!p.up){p.up=1;
- if(NET.role=='guest'){say('Соединено. Ждём начала боя…');sendR({t:'hello',el:sel},p)}else renderLob()}}
+ if(NET.role=='guest'){say('Соединено. Ждём начала боя…');sendR({t:'hello',el:sel},p);let n=0;const iv=setInterval(()=>{if(G||p.gone||NET.host!==p||++n>30){clearInterval(iv);return}sendR({t:'hello',el:sel},p)},1000)}else renderLob()}}
 function wire(ch,p){ch.onmessage=e=>onMsg(e,p);ch.onopen=()=>chk(p);ch.onclose=()=>peerLost(p);chk(p)}
 function peerLost(p,pre){
  if(p.gone)return;p.gone=1;try{vcPeerGone(p)}catch(e){}
@@ -2591,7 +2591,8 @@ function peerLost(p,pre){
 /* поиск героя по месту в бою */
 const heroOf=p=>G&&G.heroes&&G.heroes.find(h=>h.peer===p.id);
 function onMsg(e,p){let m;try{m=JSON.parse(e.data)}catch(x){return}
- if(m.t=='hello'){if(NET.role=='host'&&!G){p.el=EL[m.el]?m.el:'fire';renderLob();if(NET.manual)hostStart()}}
+ if(m.t=='hello'){if(NET.role=='host'&&!G){p.el=EL[m.el]?m.el:'fire';if(NET.quick)p.up=1;renderLob();if(NET.manual||NET.quick)hostStart()}
+  else if(NET.role=='host'&&G&&G.mode=='host'){const h=heroOf(p);if(h)sendR({t:'start',slot:h.slot,team:h.team,size:G.size},p)}}
  else if(m.t=='ch'){if(NET.role=='host'&&G&&G.mode=='host'){const h=heroOf(p),n=performance.now();if(h&&(!p.lc||n-p.lc>400)){p.lc=n;hostChat(h,m.c=='team'?'team':'all',m.x)}}}
  else if(m.t=='cm'){if(G&&G.mode=='guest'){const h=G.u.find(u=>u.t=='h'&&u.slot===m.s);chatShow(m.c,h,String(m.x).slice(0,120))}}
  else if(m.t=='vm'){if(NET.role=='host'){p.vmode=m.m=='team'?'team':'all';vcRoute()}}
@@ -2797,6 +2798,7 @@ function guestLob(m){
  $('lob').hidden=false;$('rcode').hidden=true;$('rshare').hidden=true;$('rgo').hidden=true;$('n0').hidden=true;$('nj0').hidden=true;$('man').hidden=true;
  rows($('slots'),it);say('Вы в комнате '+NET.room+'. Ждём, когда создатель начнёт бой.')}
 function hostStart(){
+ if(G&&G.mode)return;
  const ps=NET.peers.filter(p=>p.up);if(!ps.length)return;
  for(const p of NET.peers)if(!p.up){p.gone=1;try{p.pc.close()}catch(e){}}
  NET.peers=ps;busClose();
@@ -3026,13 +3028,13 @@ const btn=document.createElement('button');btn.id='quick';btn.className='go';btn
 $('onl').before(btn);btn.hidden=!window.RTCPeerConnection;
 async function search(note){
  closeNet();const my=gen,alive=()=>my===gen,id=rid();let peer='',room='',until=0,done=0;const t0=Date.now();
- NET.size=QD?QD.size:1;$('menu').hidden=true;$('net').hidden=false;resetNetUI();for(const x of['n0','nj0','man'])$(x).hidden=true;
+ NET.size=QD?QD.size:1;$('net').querySelector('h1').textContent='Онлайн игра';$('menu').hidden=true;$('net').hidden=false;resetNetUI();for(const x of['n0','nj0','man'])$(x).hidden=true;
  const status=()=>say(own()+(note||'Ищем соперника…')+' '+Math.round((Date.now()-t0)/1000)+' с');status();
  let timer=0;
  const go=async host=>{if(done||!alive())return;done=1;clearInterval(timer);say('Соперник найден! Подключаемся…');
   /* даём сообщению о паре уйти до смены канала */
   await new Promise(r=>setTimeout(r,500));if(!alive())return;
-  busClose();NET.role=host?'host':'guest';NET.room=room;if(QD){NET.size=QD.size;NET.coop=QD.coop}
+  busClose();NET.role=host?'host':'guest';NET.room=room;NET.quick=1;if(QD){NET.size=QD.size;NET.coop=QD.coop}
   try{
    if(host){await busOpen(room,hostSig)}
    else{NET.gid=rid();await busOpen(room,guestSig);const j=()=>busSend({k:'join',id:NET.gid,el:sel});j();
@@ -3042,7 +3044,7 @@ async function search(note){
   const w=setInterval(()=>{if(!alive()||(G&&G.mode)){clearInterval(w);return}
    const q=host?NET.peers.find(x=>x.up):NET.host&&NET.host.up;
    if(host&&q){clearInterval(w);setTimeout(()=>{if(alive())hostStart()},800);return}
-   if(Date.now()-since>25000&&!q){clearInterval(w);search('Не получилось соединиться, ищем снова…')}},300)};
+   if(Date.now()-since>20000){clearInterval(w);search('Не получилось соединиться, ищем снова…')}},300)};
  const onm=m=>{if(!alive()||done||m.id===id)return;
   if(m.k=='seek'){if(id<m.id&&(Date.now()>until||peer==m.id)){peer=m.id;room=room||genCode();until=Date.now()+5000;busSend({k:'match',id,to:m.id,room})}}
   else if(m.to!==id)return;
@@ -3113,7 +3115,7 @@ const open0=openSet;openSet=function(f){open0(f);hide()};
 </script>
 <script>
 /* ---------- проверка версии: при каждом обновлении игры увеличивайте GAME_VER ---------- */
-const GAME_VER=17;
+const GAME_VER=18;
 (()=>{
 if(!/^https?:/.test(location.protocol))return;
 let bar=null;
