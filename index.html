@@ -2593,7 +2593,7 @@ function peerLost(p,pre){
 /* поиск героя по месту в бою */
 const heroOf=p=>G&&G.heroes&&G.heroes.find(h=>h.peer===p.id);
 function onMsg(e,p){let m;try{m=JSON.parse(e.data)}catch(x){return}
- if(m.t=='hello'){if(NET.role=='host'&&!G){p.el=EL[m.el]?m.el:'fire';if(NET.quick)p.up=1;renderLob();if(NET.manual||NET.quick)hostStart()}
+ if(m.t=='hello'){if(NET.role=='host'&&!G){p.el=EL[m.el]?m.el:'fire';if(NET.quick)p.up=1;renderLob();if(NET.manual||(NET.quick&&(NET.size!=2||NET.peers.filter(q=>q.up).length>=3)))hostStart()}
   else if(NET.role=='host'&&G&&G.mode=='host'){const h=heroOf(p);if(h)sendR({t:'start',slot:h.slot,team:h.team,size:G.size},p)}}
  else if(m.t=='ch'){if(NET.role=='host'&&G&&G.mode=='host'){const h=heroOf(p),n=performance.now();if(h&&(!p.lc||n-p.lc>400)){p.lc=n;hostChat(h,m.c=='team'?'team':'all',m.x)}}}
  else if(m.t=='cm'){if(G&&G.mode=='guest'){const h=G.u.find(u=>u.t=='h'&&u.slot===m.s);chatShow(m.c,h,String(m.x).slice(0,120))}}
@@ -2650,7 +2650,7 @@ function updG(dt){
 function endCheck(){
  if(G.over&&!G.shown){G.shown=1;const g=G;setTimeout(()=>{const w=(g.over==1?0:1)==MY;
   $('et').textContent=w?'Победа':'Поражение';play(w?'win':'lose');$('et').style.color=w?T[0]:T[1];
-  $('es').textContent=(w?'Вражеская база разрушена. ':'Ваша база разрушена. ')+'Убийства героев: '+g.kills[MY]+' : '+g.kills[1-MY]+'.';$('end').hidden=false},900)}
+  $('es').textContent=(g.sur!=null?(w?'Противник сдался. ':'Ваша команда сдалась. '):w?'Вражеская база разрушена. ':'Ваша база разрушена. ')+'Убийства героев: '+g.kills[MY]+' : '+g.kills[1-MY]+'.'+(g.sur!=null&&g.time<180?' Сдача раньше 3-й минуты: матч не засчитан.':'');$('end').hidden=false},900)}
 }
 
 
@@ -3034,34 +3034,41 @@ window.duelSearch=o=>{QD=o;if(CFG.land)goLand();search()};
 const close0=closeNet;closeNet=function(){gen++;close0()};
 const btn=document.createElement('button');btn.id='quick';btn.className='go';btn.textContent='⚡ Онлайн игра';
 $('onl').before(btn);btn.hidden=!window.RTCPeerConnection;
-async function search(note){
- closeNet();const my=gen,alive=()=>my===gen,id=rid();let peer='',room='',until=0,done=0;const t0=Date.now();
- NET.size=QD?QD.size:1;$('net').querySelector('h1').textContent='Онлайн игра';$('menu').hidden=true;$('net').hidden=false;resetNetUI();for(const x of['n0','nj0','man'])$(x).hidden=true;
+async function search(note,since0){
+ closeNet();const my=gen,alive=()=>my===gen,id=rid();let peer='',room='',until=0,done=0,best='',pick=0;const t0=since0||Date.now(),two=!QD&&SZ==2,WAIT=180000;
+ NET.size=QD?QD.size:SZ;$('net').querySelector('h1').textContent='Онлайн игра';$('menu').hidden=true;$('net').hidden=false;resetNetUI();for(const x of['n0','nj0','man'])$(x).hidden=true;
  const status=()=>say(own()+(note||'Ищем соперника…')+' '+Math.round((Date.now()-t0)/1000)+' с');status();
  let timer=0;
  const go=async host=>{if(done||!alive())return;done=1;clearInterval(timer);say('Соперник найден! Подключаемся…');
   /* даём сообщению о паре уйти до смены канала */
   await new Promise(r=>setTimeout(r,500));if(!alive())return;
-  busClose();NET.role=host?'host':'guest';NET.room=room;NET.quick=1;if(QD){NET.size=QD.size;NET.coop=QD.coop}
+  const lobby=two&&host?BUS.ts.splice(0):[];busClose();NET.role=host?'host':'guest';NET.room=room;NET.quick=1;if(QD){NET.size=QD.size;NET.coop=QD.coop}
   try{
-   if(host){await busOpen(room,hostSig)}
+   if(host){await busOpen(room,m=>{if(m.k=='seek'){if(two&&NET.peers.length<3)busSend({k:'match',id,to:m.id,room});return}return hostSig(m)});
+    if(!alive()){for(const t of lobby)t.close();return}BUS.ts.push(...lobby)}
    else{NET.gid=rid();await busOpen(room,guestSig);const j=()=>busSend({k:'join',id:NET.gid,el:sel});j();
     NET.joinI=setInterval(()=>{if(!alive()||NET.host){clearInterval(NET.joinI);return}j()},1500)}
   }catch(e){if(alive()){closeNet();autoFail(e)}return}
   const since=Date.now();
   const w=setInterval(()=>{if(!alive()||(G&&G.mode)){clearInterval(w);return}
-   const q=host?NET.peers.find(x=>x.up):NET.host&&NET.host.up;
-   if(host&&q){clearInterval(w);setTimeout(()=>{if(alive())hostStart()},800);return}
-   if(Date.now()-since>20000){clearInterval(w);search('Не получилось соединиться, ищем снова…')}},300)};
+   const up=NET.peers.filter(x=>x.up).length,q=host?up:NET.host&&NET.host.up,left=Math.max(0,Math.ceil((t0+WAIT-Date.now())/1000));
+   if(host&&up&&(!two||up>=3||!left)){clearInterval(w);setTimeout(()=>{if(alive())hostStart()},800);return}
+   if(two&&q){say(own()+(host?'Игроков: '+(up+1)+' из 4. Боты займут свободные места через '+left+' с':'Вы в матче. Ждём остальных игроков…'));return}
+   if(Date.now()-since>20000){clearInterval(w);search('Не получилось соединиться, ищем снова…',two?t0:0)}},300)};
  const onm=m=>{if(!alive()||done||m.id===id)return;
-  if(m.k=='seek'){if(id<m.id&&(Date.now()>until||peer==m.id)){peer=m.id;room=room||genCode();until=Date.now()+5000;busSend({k:'match',id,to:m.id,room})}}
+  if(two&&m.k=='seek'){if(id<m.id&&!best){room=room||genCode();busSend({k:'match',id,to:m.id,room})}}
+  else if(two&&m.to===id&&m.k=='match'){if(m.id<id&&(!best||m.id<best)){best=m.id;room=m.room;
+    if(!pick)pick=setTimeout(()=>{if(!alive()||done)return;busSend({k:'ok',id,to:best,room});go(false)},1500)}}
+  else if(two&&m.to===id&&m.k=='ok'){if(!best&&m.room==room)go(true)}
+  else if(m.k=='seek'){if(id<m.id&&(Date.now()>until||peer==m.id)){peer=m.id;room=room||genCode();until=Date.now()+5000;busSend({k:'match',id,to:m.id,room})}}
   else if(m.to!==id)return;
   else if(m.k=='match'){if(peer&&peer!=m.id&&Date.now()<until)return;room=m.room;busSend({k:'ok',id,to:m.id,room});go(false)}
   else if(m.k=='ok'&&m.id==peer&&m.room==room)go(true)};
- try{await busOpen(QD?'duel-'+QD.q:'queue-v1',onm)}catch(e){if(alive()){closeNet();autoFail(e)}return}
+ try{await busOpen(QD?'duel-'+QD.q:two?'queue2-v1':'queue-v1',onm)}catch(e){if(alive()){closeNet();autoFail(e)}return}
  if(!alive()||done)return;
  const seek=()=>busSend({k:'seek',id});seek();let n=0;
- timer=setInterval(()=>{if(!alive()||done){clearInterval(timer);return}status();if(++n%2==0)seek()},1000);
+ timer=setInterval(()=>{if(!alive()||done){clearInterval(timer);return}
+  if(two&&Date.now()-t0>WAIT){clearInterval(timer);closeNet();$('net').hidden=true;start({size:2});return}status();if(++n%2==0)seek()},1000);
 }
 btn.onclick=()=>{QD=null;if(CFG.land)goLand();search()};
 })();
@@ -3123,7 +3130,7 @@ const open0=openSet;openSet=function(f){open0(f);hide()};
 </script>
 <script>
 /* ---------- проверка версии: при каждом обновлении игры увеличивайте GAME_VER ---------- */
-const GAME_VER=29;
+const GAME_VER=38;
 (()=>{
 if(!/^https?:/.test(location.protocol))return;
 let bar=null;
@@ -3339,7 +3346,7 @@ treeDist=function(x,y,ang,max){const dx=Math.cos(ang),dy=Math.sin(ang);let m=max
 /* языки */
 const en=CFG.lang=='en';
 const row=document.createElement('div');row.className='row';
-for(const[k,n]of[['ru','Русский'],['en','English']]){const b=document.createElement('button');b.className=(en?'en':'ru')==k?'sm':'sm alt';b.textContent=n;b.onclick=()=>{CFG.lang=k;saveCfg();location.reload()};row.append(b)}
+for(const[k,n]of[['ru','Русский'],['en','English']]){const b=document.createElement('button');b.className=(en?'en':'ru')==k?'sm':'sm alt';b.textContent=n;b.onclick=()=>{CFG.lang=k;saveCfg();for(const x of row.children)x.className=x===b?'sm':'sm alt';window.langSwitch()};row.append(b)}
 $('set').querySelector('input[type=range]').closest('.box').prepend(row);
 if(!en)return;
 $('howto').textContent='Phone: move with the left stick. Drag an ability button to aim and release; a quick tap hits the nearest enemy. Hold the button for the water beam. Cancel: drag to ✕. PC: WASD or arrows, abilities Q, F, E, R, left click to cast, right click to cancel, T chat, V voice. Keys can be changed in settings. Spend coins in the shop at your fountain.';
@@ -3424,7 +3431,7 @@ function profile(){setTimeout(()=>{const s=document.querySelector('#pnick')?.clo
  <div>${T('Матчей','Matches')}: ${P.games} · ${T('Побед','Wins')}: ${P.wins} (${P.games?Math.round(P.wins/P.games*100):0}%) · ${T('Убийств команды','Team kills')}: ${P.kills}</div><table>${rows}</table>`);
  const n=d.querySelector('#pnick');n.value=P.nick;n.oninput=()=>{P.nick=n.value;save()};
  d.querySelectorAll('img').forEach(i=>i.onclick=()=>{P.ava=i.dataset.a;save();d.querySelectorAll('img').forEach(x=>x.className=x==i?'on':'')})}
-const pb=document.createElement('button');pb.id='prof';pb.textContent=T('👤 Профиль','👤 Profile');$('onl').after(pb);
+const pb=document.createElement('button');pb.id='prof';pb.className='go alt';pb.textContent=T('👤 Профиль','👤 Profile');$('onl').after(pb);
 /* запись матча: раз в полсекунды */
 const NM={heal:['Зелье исцеления','Healing potion'],mana:['Зелье маны','Mana potion'],apple:['Яблоко','Apple'],hat:['Шапка','Hat'],green:['Сфера здоровья','Health orb'],blue:['Сфера маны','Mana orb'],red:['Сфера урона','Damage orb'],yellow:['Сфера скорости','Speed orb'],quad:['Сфера 4 элементов','4 elements orb']};
 let rec=null,last=null;
@@ -3436,9 +3443,9 @@ setInterval(()=>{
  if(!rec||rec.g!==G){rec={g:G,a:{c:0,sum:0,bag:[],buy:[]},b:{c:0,sum:0,bag:[],buy:[]},m:[[0,0]],done:0};$('mstat')?.remove()}
  if(rec.done)return;track(G.me,rec.a);if(foe)track(foe,rec.b);
  const n=Math.floor(G.time/60);while(rec.m.length<=n)rec.m.push([rec.a.sum,rec.b.sum]);
- if(G.over||!$('end').hidden){rec.done=1;const G_over=G.over,G_team=G.me.team;rec.m.push([rec.a.sum,rec.b.sum]);rec.t=G.time;last=rec;
+ if(G.over||!$('end').hidden){rec.done=1;const G_over=G.over,G_team=G.me.team,mx=G.size==2&&G.mode?4:1,early=G.sur!=null&&G.time<180;rec.m.push([rec.a.sum,rec.b.sum]);rec.t=G.time;last=rec;
   const k=G.kills[G.me.team]||0,win=(G.kills&&$('end').textContent.match(/Победа|Victory/))?1:0,el=G.me.el;
-  setTimeout(()=>{const w=(G_over==1||G_over==2)&&(G_over==1?0:1)==G_team?1:0;P.games++;P.wins+=w;P.kills+=k;P.m[el]=(P.m[el]||0)+(w?100:50)+k*10;save()},300);
+  setTimeout(()=>{if(early)return;const w=(G_over==1||G_over==2)&&(G_over==1?0:1)==G_team?1:0;P.games++;P.wins+=w;P.kills+=k;P.m[el]=(P.m[el]||0)+((w?100:50)+k*10)*mx;save()},300);
   const b=document.createElement('button');b.id='mstat';b.textContent=T('📈 Статистика матча','📈 Match stats');b.onclick=stats;$('end').append(b)}
 },500);
 function stats(){const R=last,m=R.m,top=Math.max(10,...m.flat()),line=(j,c)=>`<polyline fill="none" stroke="${c}" stroke-width="3" points="${m.map((v,i)=>(i/(m.length-1)*300+5)+','+(125-v[j]/top*120)).join(' ')}"/>`;
@@ -3747,7 +3754,7 @@ const c0=chk;chk=function(p){
  FX({k:'t',x:h.x,y:h.y-h.r-30,s:'Игрок вернулся',t:2,m:2,c:'#fff'})};
 /* гость */
 function rejoin(d){
- closeNet();Object.assign(NET,{role:'guest',room:d.room,gid:d.gid});sel=d.el;G=null;
+ closeNet();Object.assign(NET,{role:'guest',room:d.room,gid:d.gid,quick:d.q});sel=d.el;G=null;
  $('hud').hidden=$('menu').hidden=$('end').hidden=true;$('net').hidden=false;resetNetUI();for(const x of['n0','nj0','man'])$(x).hidden=true;
  const until=Date.now()+WAIT;
  const tryOnce=async()=>{
@@ -3773,7 +3780,7 @@ setInterval(()=>{const now=Date.now();tick++;
   if(tick%20==0&&G.heroes.some(h=>h.gid&&!h.peer)&&!NET.peers.some(p=>!p.up&&!p.gone))busOpen(NET.room,reSig).catch(()=>{})}
  if(G&&G.mode=='guest'){
   if(G.over)return save();
-  if(NET.gid&&!NET.manual){save({room:NET.room,gid:NET.gid,el:sel,t:now});if(!document.hidden&&NET.host&&now-seen>8000)peerLost(NET.host)}}
+  if(NET.gid&&!NET.manual){save({room:NET.room,gid:NET.gid,el:sel,q:NET.quick,t:now});if(!document.hidden&&NET.host&&now-seen>8000)peerLost(NET.host)}}
  back.hidden=!load()},1000);
 const back=mkEl('button',$('go').parentNode,'↩ Вернуться в матч');back.className='go';back.hidden=!load();
 back.onclick=()=>{const d=load();if(d){seen=Date.now();rejoin(d)}};
@@ -3940,6 +3947,85 @@ const steer=(u,tg,mx,my)=>{const l=u.slot%2?1:-1,d=u.team?-1:1;let g=null;
  let p=[g.x,g.y];if(!clear(u.x,u.y,g.x,g.y))p=route(u,g.x,g.y)||p;
  const n=Math.hypot(p[0]-u.x,p[1]-u.y)||1;return[(p[0]-u.x)/n,(p[1]-u.y)/n]};
 return{walk,lane,wave,blit,steer}})();
+</script>
+<script>
+/* ===== сдаться и выйти из игры ===== */
+(()=>{
+const mk2=(txt,id)=>{const b=document.createElement('button');b.className='sm alt';b.id=id;b.textContent=txt;return b};
+const sur=mk2('','surr'),quit=mk2('⏻ Выход из игры','quit');$('leave').after(sur,quit);
+const humans=t=>G.heroes.filter(h=>h.team==t&&!h.ai);
+/* в команде сдаются только если согласны все живые игроки (боты не голосуют) */
+const vote=h=>{if(!G||G.over||!h)return;G.votes=G.votes||{};const again=G.votes[h.slot];G.votes[h.slot]=1;
+ const all=humans(h.team),yes=all.filter(x=>G.votes[x.slot]).length;
+ if(yes<all.length){if(!again)hostChat(h,'team','🏳 Предлагаю сдаться ('+yes+' из '+all.length+'). Настройки → Сдаться');return}
+ G.sur=h.team;for(const p of NET.peers)if(p.up)sendR({t:'sur',team:h.team},p);G.over=h.team?1:2};
+const om=onMsg;onMsg=function(e,p){let m;try{m=JSON.parse(e.data)}catch(x){}
+ if(m&&m.t=='sur'){if(NET.role=='host'&&G&&G.mode=='host')vote(heroOf(p));else if(NET.role=='guest'&&G)G.sur=m.team;return}
+ om(e,p)};
+let armS=0,armQ=0;
+sur.onclick=()=>{if(Date.now()>armS){armS=Date.now()+3000;sur.textContent='Точно сдаться? Нажмите ещё раз';return}
+ armS=0;if(G.mode=='guest')sendR({t:'sur'});else vote(G.me);$('sback').click()};
+quit.onclick=()=>{if(Date.now()>armQ){armQ=Date.now()+3000;quit.textContent='Точно выйти из игры?';return}
+ armQ=0;try{localStorage.removeItem('stihii_rj')}catch(e){}
+ closeNet();G=null;for(const x of['set','end','hud','rot','net','menu'])$(x).hidden=true;
+ try{AU.ctx&&AU.ctx.suspend()}catch(e){}
+ window.close();
+ /* браузер не всегда разрешает странице закрыть себя */
+ setTimeout(()=>{const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:999;background:#0d1b1e;color:#fff;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;text-align:center;padding:20px';
+  o.textContent='Вы вышли из игры. Теперь вкладку можно закрыть.';const b=mk2('Вернуться в игру','back2');o.append(b);document.body.append(o);
+  b.onclick=()=>{o.remove();$('menu').hidden=false;try{AU.ctx&&AU.ctx.resume()}catch(e){}}},300)};
+setInterval(()=>{sur.hidden=!(G&&G.me&&G.mode&&!G.over);
+ if(Date.now()>armS)sur.textContent='🏳 Сдаться';if(Date.now()>armQ)quit.textContent='⏻ Выход из игры'},300);
+})();
+</script>
+<style id="skin">
+/* ===== оформление меню и окон: только цвета и тени, расположение не меняется ===== */
+.ov{background:
+ radial-gradient(60% 45% at 0% 0%,#ff7a3d2e,transparent 70%),
+ radial-gradient(60% 45% at 100% 0%,#4fb4ff2e,transparent 70%),
+ radial-gradient(60% 45% at 0% 100%,#c49a5526,transparent 70%),
+ radial-gradient(60% 45% at 100% 100%,#a9e6dc24,transparent 70%),
+ repeating-linear-gradient(45deg,#ffffff05 0 2px,transparent 2px 18px),
+ linear-gradient(180deg,#10232af5,#0a1216f8)}
+.ov h1{background:linear-gradient(180deg,#fff6cf,#f2d16b 55%,#e08a3c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #0008) drop-shadow(0 0 14px #f2d16b55)}
+.ov h1::after{content:"";display:block;width:150px;height:4px;margin:6px auto 0;border-radius:4px;background:linear-gradient(90deg,#ff7a3d,#4fb4ff,#c49a55,#a9e6dc)}
+.ov h2,.ov h3{color:#f2d16b;text-shadow:0 2px 4px #000a}
+.ov p{color:#b8ccc8}
+.ov .box{box-sizing:border-box;padding:12px;border-radius:16px;background:linear-gradient(180deg,#1d333ae6,#132329e6);border:1px solid #f2d16b44;box-shadow:0 8px 24px #0007,inset 0 1px 0 #ffffff14}
+body:not(.oldbtn) .ov .go,body:not(.oldbtn) .ov .sm{border-radius:12px;background:linear-gradient(180deg,#ffe596,#f2d16b 50%,#d9a83f);color:#221a06;box-shadow:0 4px 0 #8a6420,0 7px 14px #0008,inset 0 1px 0 #fff9;transition:transform .08s,box-shadow .08s,filter .15s}
+body:not(.oldbtn) .ov .go.alt,body:not(.oldbtn) .ov .sm.alt{background:linear-gradient(180deg,#3d5c66,#2a424a 55%,#213439);color:#eef6f2;box-shadow:0 4px 0 #101c20,0 7px 14px #0008,inset 0 1px 0 #ffffff2e;text-shadow:0 1px 2px #000a}
+body:not(.oldbtn) .ov .go:hover,body:not(.oldbtn) .ov .sm:hover{filter:brightness(1.12)}
+body:not(.oldbtn) .ov .go:active,body:not(.oldbtn) .ov .sm:active{transform:translateY(3px);box-shadow:0 1px 0 #101c20,0 3px 6px #0008}
+body:not(.oldbtn) .ov .go:disabled{filter:grayscale(.6)}
+body:not(.oldbtn) .ov #quick{background:linear-gradient(180deg,#ffb37a,#ff8a3d 50%,#e0602a);box-shadow:0 4px 0 #8a3416,0 0 18px #ff8a3d77,inset 0 1px 0 #fff8}
+body:not(.oldbtn) .ov #surr,body:not(.oldbtn) .ov #quit{background:linear-gradient(180deg,#d9617a,#a83a55);color:#fff;box-shadow:0 4px 0 #5c1c2c,0 7px 14px #0008}
+.ov input[type=text],.ov input:not([type]),.ov textarea,.ov select{background:#0c181c;color:#eef6f2;border:1px solid #f2d16b55;border-radius:10px;box-shadow:inset 0 2px 6px #0008}
+.ov input[type=range],.ov input[type=checkbox],.ov input[type=radio]{accent-color:#f2d16b}
+.ov table{border-collapse:collapse}.ov td,.ov th{border-bottom:1px solid #ffffff14;padding:5px 8px}
+/* надпись под названием убрана */
+#menu>h1+p{display:none}
+</style>
+<script>
+/* ===== стиль кнопок и смена языка без потери боя ===== */
+(()=>{
+const en=()=>CFG.lang=='en',box=$('set').querySelector('input[type=range]').closest('.box');
+const apply=()=>document.body.classList.toggle('oldbtn',CFG.btns=='old');
+const row=document.createElement('div');row.className='row';
+for(const[k,ru,e]of[['new','Новые кнопки','New buttons'],['old','Старые кнопки','Old buttons']]){
+ const b=document.createElement('button');b.textContent=en()?e:ru;b.dataset.k=k;
+ b.onclick=()=>{CFG.btns=k;saveCfg();apply();mark()};row.append(b)}
+const mark=()=>{for(const b of row.children)b.className=(CFG.btns=='old'?'old':'new')==b.dataset.k?'sm':'sm alt'};
+box.prepend(row);mark();apply();
+const note=document.createElement('p');note.hidden=true;box.prepend(note);
+const reload=()=>{try{sessionStorage.setItem('stihii_opt','1')}catch(e){}location.reload()};
+let wait=false;
+window.langSwitch=()=>{const busy=(G&&!G.over)||$('menu').hidden&&NET.role;
+ if(!busy){reload();return}
+ wait=true;note.hidden=false;note.textContent=en()?'The language will change after the match.':'Язык сменится полностью после боя.'};
+setInterval(()=>{if(wait&&!$('menu').hidden&&(!G||G.over)){wait=false;location.reload()}},500);
+/* после перезагрузки снова открываем настройки, а не просто меню */
+try{if(sessionStorage.getItem('stihii_opt')){sessionStorage.removeItem('stihii_opt');setTimeout(()=>$('opt').click(),50)}}catch(e){}
+})();
 </script>
 </body>
 </html>
