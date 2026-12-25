@@ -272,8 +272,8 @@ const C=$('c'),X=C.getContext('2d',{alpha:false});
 let W,H;
 function rs(){W=innerWidth;H=innerHeight;let d=Math.min(devicePixelRatio||1,window.GDPR||2);if(matchMedia('(pointer:fine)').matches)d=Math.min(d,Math.sqrt(2100000/(W*H||1)));C.width=W*d;C.height=H*d;X.setTransform(d,0,0,d,0,0)}
 addEventListener('resize',rs);rs();
-let WH=880,YT=-240;const WW=2400,T=['#f2d16b','#ff5b7a'];
-let XL=-460,XR=2860;const FOUNT=[{x:-290,y:320},{x:2690,y:320}],FR=130,FRNG=320,FDMG=20,FNRAMP=.5,FNCAP=8;
+const WW=2400,WH=880,YT=-240,T=['#f2d16b','#ff5b7a'];
+const XL=-460,XR=2860,FOUNT=[{x:-290,y:320},{x:2690,y:320}],FR=130,FRNG=320,FDMG=20,FNRAMP=.5,FNCAP=8;
 const fmul=u=>1+Math.min(u.fT||0,FNCAP)*FNRAMP;
 /* уровни, броня, пассивки */
 const root=document.documentElement;
@@ -1360,7 +1360,6 @@ function cast(u,i,tg,man){
 }
 function wave(){
  const n=G.wn=(G.wn||0)+1;
- if(G.size==2)return M2.wave(n);
  for(let t=0;t<2;t++){
   for(let i=0;i<3;i++)G.u.push(mk({t:'m',mt:'w',team:t,x:t?2210:190,y:250+i*70,r:11,hp:75,mh:75}));
   for(let i=0;i<2;i++)G.u.push(mk({t:'m',mt:'a',team:t,x:t?2270:130,y:285+i*70,r:10,hp:45,mh:45}));
@@ -1380,7 +1379,7 @@ function minion(u,dt){
    else if(mt=='a'){fireAt(u,tg,{dmg:5,bs:1},520,.6,4);SND('arrow',u.x,u.y);u.cd=1}
    else{fireAt(u,tg,{dmg:20,bo:1,bs:1},300,1.1,9);SND('catapult',u.x,u.y);u.cd=3}
   }}
- else if(G.size==2)M2.lane(u,dt,sp);else mvTo(u,u.team?110:2290,320,dt,sp);
+ else mvTo(u,u.team?110:2290,320,dt,sp);
  for(const o of G.u)if(o!==u&&o.t=='m'&&!o.dead){const d=dist(u,o);if(d>0&&d<22)step(u,(u.x-o.x)/d*40*dt,(u.y-o.y)/d*40*dt)}
 }
 const LOCK=new WeakMap();
@@ -1412,7 +1411,7 @@ function areaScore(u,x,y,ab,ang){let s=0;AH=0;for(const e of foes(u)){const inn=
  return s}
 function leadPt(u,tg,spd,delay){const v=tg.stun>0?{x:0,y:0}:(u.tv||{x:0,y:0});let t=delay||0,x=tg.x,y=tg.y;
  for(let k=0;k<3;k++){if(spd)t=Math.hypot(x-u.x,y-u.y)/spd+(delay||0);x=tg.x+v.x*t;y=tg.y+v.y*t}
- return{x:Math.max(XL+20,Math.min(XR-20,x)),y:Math.max(YT+20,Math.min(WH-20,y))}}
+ return{x:Math.max(XL+20,Math.min(XR-20,x)),y:Math.max(20,Math.min(WH-20,y))}}
 function unsafeTower(u,x,y,R){let best=null;for(const t of G.u){if(t.t!='t'||t.dead||t.team==u.team)continue;const d=Math.hypot(t.x-x,t.y-y);if(d>(R||400))continue;
  const cover=G.u.some(m=>m.t=='m'&&!m.dead&&m.team==u.team&&m.hp>15&&dist(m,t)<d-30&&dist(m,t)<390);if(!cover)best=t}
  return best}
@@ -1477,7 +1476,6 @@ function ai(u,dt){
  else{const fm=G.u.filter(e=>e.team==u.team&&e.t=='m'&&!e.dead);
   const fx=fm.length?(u.team?Math.min(...fm.map(e=>e.x)):Math.max(...fm.map(e=>e.x))):own.x+dir*600;
   const tx=fx-dir*40,d=Math.hypot(tx-u.x,320-u.y);if(d>14){mx=(tx-u.x)/d;my=(320-u.y)/d}}
- if(G.size==2&&!dg)[mx,my]=M2.steer(u,tg,mx,my);
  if(!dive&&!dg){const th=unsafeTower(u,u.x+mx*45,u.y+my*45,392);if(th){if(unsafeTower(u,u.x,u.y,382)){const d=Math.hypot(u.x-th.x,u.y-th.y)||1;mx=(u.x-th.x)/d;my=(u.y-th.y)/d}else{mx=0;my=0;u.smx=u.smy=0}}}
  if(mx||my){const k=dg?1:Math.min(1,dt*9);u.smx=(u.smx||0)+(mx-(u.smx||0))*k;u.smy=(u.smy||0)+(my-(u.smy||0))*k;if(Math.hypot(u.smx,u.smy)>.35){mx=u.smx;my=u.smy}else{mx=0;my=0}}else{u.smx=u.smy=0}
  if(u.stun<=0&&(mx||my)){const s=(E.sp*(1+.01*((u.lv||1)-1))*2+(u.ib&&u.ib.sp||0))*slf(u),n=Math.hypot(mx,my);mx/=n;my/=n;u.mv={x:mx,y:my};step(u,mx*s*dt,my*s*dt)}else u.mv={x:0,y:0};
@@ -1498,15 +1496,15 @@ function spawnCamps(){
  const k=['frog','wolf','spider'],w=G.nw=(G.nw||0)+1;
  CAMPS.forEach(([cx,cy],ci)=>{if(G.u.some(u=>u.t=='n'&&u.camp==ci&&!u.dead))return;
   const mt=k[(w-1+(ci%3==1?1:0)+(ci>2?2:0))%3],N=NEU[mt];
-  for(const [dx,dy] of[[0,-36],[-38,26],[38,26]])G.u.push(mk({t:'n',team:2,mt,camp:ci,x:cx+dx*(G.size==2?2:1),y:cy+dy*(G.size==2?2:1),hx:cx+dx*(G.size==2?2:1),hy:cy+dy*(G.size==2?2:1),r:N.r,hp:N.hp,mh:N.hp,xpv:N.xp,pen:mt=='spider'?5:0,agg:null,atk:null,at:0}))});
+  for(const [dx,dy] of[[0,-36],[-38,26],[38,26]])G.u.push(mk({t:'n',team:2,mt,camp:ci,x:cx+dx,y:cy+dy,hx:cx+dx,hy:cy+dy,r:N.r,hp:N.hp,mh:N.hp,xpv:N.xp,pen:mt=='spider'?5:0,agg:null,atk:null,at:0}))});
 }
 function neutral(u,dt){
  const N=NEU[u.mt],[cx,cy]=CAMPS[u.camp];let t=u.agg;
  if(u.at>0){u.at-=dt;if(u.at<=0)u.atk=null}
  if(t&&(t.dead||Math.hypot(t.x-cx,t.y-cy)>340))t=u.agg=null;
- if(!t)t=u.agg=G.u.find(h=>h.t=='h'&&!h.dead&&(G.size!=2&&u.camp%3==1?Math.hypot((h.x-1200)/255,(h.y-(cy<320?-75:715))/146)<1:Math.hypot(h.x-cx,h.y-cy)<140))||null;
+ if(!t)t=u.agg=G.u.find(h=>h.t=='h'&&!h.dead&&(u.camp%3==1?Math.hypot((h.x-1200)/255,(h.y-(cy<320?-75:715))/146)<1:Math.hypot(h.x-cx,h.y-cy)<140))||null;
  /* дальше края дороги мобы не выходят */
- const lim=()=>{if(G.size!=2)u.y=cy>320?Math.max(450,u.y):Math.min(190,u.y)};
+ const lim=()=>{u.y=cy>320?Math.max(450,u.y):Math.min(190,u.y)};
  if(!t){mvTo(u,u.hx,u.hy,dt,N.sp);return}
  if(dist(u,t)>N.rg+u.r+t.r){mvTo(u,t.x,t.y,dt,N.sp);lim();return}
  if(u.cd>0)return;u.cd=N.cd;u.atk={x:t.x,y:t.y};u.at=.18;SND(u.mt,u.x,u.y);
@@ -1551,7 +1549,7 @@ function update(dt){
  G.time+=dt;
  if(G.over){for(const f of G.fx)f.t-=dt;G.fx=G.fx.filter(f=>f.t>0);endCheck();return}
  spawnCamps();G.wave-=dt;if(G.wave<=0){wave();G.wave=16;SND('horn')}
- for(const b of [G.u[0],G.u[1]]){const has=l=>G.u.some(e=>e.t=='t'&&e.team==b.team&&!e.dead&&(!l||(e.y-320)*l>0));b.inv=G.size==2?has(-1)&&has(1):has()}
+ for(const b of [G.u[0],G.u[1]])b.inv=G.u.some(e=>e.t=='t'&&e.team==b.team&&!e.dead);
  for(const q of G.dl){q.t-=dt;if(q.t<=0){if(q.shot){if(!q.u.dead)shoot(q.u,q.ang,q.ab,q.col)}else if(q.wu){if(!q.u.dead)boom(q.u,q.u.x,q.u.y,q.ab,q.col,q.ang)}else if(q.heal){if(!q.u.dead)healBurst(q.u,q.ab,q.col)}else if(q.melee){if(!q.u.dead){SND('melee',q.u.x,q.u.y);for(const e of meleeHits(q.u,q.ang,q.ab))hurt(e,q.ab.dmg,q.ab.bs,q.u)}}else boom(q.u,q.x,q.y,q.ab,q.col)}}G.dl=G.dl.filter(q=>q.t>0);
  for(const u of G.u.slice())upd(u,dt);
  fountains(dt);
@@ -2326,7 +2324,7 @@ const onPath=(x,y)=>(y=low(y))>440&&PATHS.some(q=>Math.abs(x-q)<70||Math.hypot(x
 let treesDone=0;
 /* густой лес непроходим: можно только по тропам и полянам */
 const inArena=(x,y)=>Math.hypot((x-1200)/250,((y<320?640-y:y)-715)/142)<1;
-const canGo=(x,y)=>G&&G.size==2?M2.walk(x,y):inArena(x,y)||(y=low(y))<=640||PATHS.some(q=>Math.abs(x-q)<55||Math.hypot(x-q,(y-760)*1.15)<118);
+const canGo=(x,y)=>inArena(x,y)||(y=low(y))<=640||PATHS.some(q=>Math.abs(x-q)<55||Math.hypot(x-q,(y-760)*1.15)<118);
 function makeMap(){
  const cv=document.createElement('canvas');cv.width=XR-XL;cv.height=WH-YT;const c=cv.getContext('2d',{alpha:false});c.translate(-XL,-YT);
  let seed=7;const R=(a,b)=>{seed=seed*16807%2147483647;return a+seed/2147483647*(b-a)};
@@ -2370,7 +2368,7 @@ function draw(){
  const cx=vw>=XR-XL?(XL+XR-vw)/2:Math.max(XL,Math.min(XR-vw,G.me.x-vw/2)),cy=vh>=WH-YT?(YT+WH-vh)/2:Math.max(YT,Math.min(WH-vh,G.me.y-vh/2));
  X.fillStyle='#0b1417';X.fillRect(0,0,W,H);
  X.save();X.scale(z,z);X.translate(-cx,-cy);if(EA.shk>0)X.translate(frd(-EA.shk,EA.shk),frd(-EA.shk,EA.shk));
- {const m=mapImg||(mapImg=makeMap()),sx=Math.max(0,cx-XL-20),sy=Math.max(0,cy-YT-20),sw=Math.min(XR-XL-sx,vw+40),sh=Math.min(WH-YT-sy,vh+40);if(G.size==2)M2.blit(sx,sy,sw,sh);else X.drawImage(m,sx,sy,sw,sh,XL+sx,YT+sy,sw,sh)}
+ {const m=mapImg||(mapImg=makeMap()),sx=Math.max(0,cx-XL-20),sy=Math.max(0,cy-YT-20),sw=Math.min(m.width-sx,vw+40),sh=Math.min(m.height-sy,vh+40);X.drawImage(m,sx,sy,sw,sh,XL+sx,YT+sy,sw,sh)}
  for(const t of[0,1]){const x=t?2290:110,g=X.createRadialGradient(x,320,20,x,320,520);g.addColorStop(0,tc(t)+'30');g.addColorStop(1,tc(t)+'00');X.fillStyle=g;X.fillRect(x-520,YT,1040,WH-YT)}if(window.drawDrops)drawDrops();
  X.strokeStyle='#35555a';X.lineWidth=4;X.strokeRect(XL,YT,XR-XL,WH-YT);
  for(const t of[0,1]){const f=FOUNT[t],c=tc(t),d=Math.hypot(G.me.x-f.x,G.me.y-f.y);
@@ -2553,6 +2551,9 @@ document.addEventListener('visibilitychange',()=>{if(AU.ctx&&!document.hidden)AU
 const NET={peers:[],host:null,role:'',fxq:[],acc:0,ia:0,overSent:0,room:'',size:1,manual:0};
 let PID=0;
 const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}],iceCandidatePoolSize:2};
+/* TURN для мобильной сети: сюда вставляется ссылка metered.live с apiKey */
+const TURN_API='';
+if(TURN_API)fetch(TURN_API).then(r=>r.json()).then(a=>{if(Array.isArray(a))ICE.iceServers.push(...a)}).catch(()=>{});
 const outs=p=>p?[p]:(NET.role=='host'?NET.peers.filter(x=>x.up):NET.host?[NET.host]:[]);
 const sendR=(o,p)=>{const s=JSON.stringify(o);for(const q of outs(p))try{q.rel&&q.rel.readyState=='open'&&q.rel.send(s)}catch(e){}};
 const sendF=(o,p)=>{const s=JSON.stringify(o);for(const q of outs(p))try{q.fast&&q.fast.readyState=='open'&&(o.t=='pg'||o.t=='pn'||q.fast.bufferedAmount<8192)&&q.fast.send(s)}catch(e){}};
@@ -2568,9 +2569,9 @@ async function unpack(t){t=t.replace(/\s+/g,'');const k=t[0],b=fromB64(t.slice(1
  return JSON.parse(new TextDecoder().decode(b))}
 const gathered=pc=>new Promise(res=>{if(pc.iceGatheringState=='complete')return res();
  pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState=='complete')res()});
- let early=0;const soon=()=>{if(!early&&pc.localDescription&&/typ srflx/.test(pc.localDescription.sdp))early=setTimeout(res,400)};
- pc.addEventListener('icecandidate',soon);soon();setTimeout(res,4000)});
-function closeNet(){$('net').querySelector('h1').textContent='Локальная сеть';NET.quick=0;try{vcOff();for(const[k,g]of[...VC.gains]){try{g.disconnect()}catch(e){}}VC.gains.clear()}catch(e){}
+ let early=0;const soon=()=>{if(!early&&pc.localDescription&&(TURN_API?/typ relay/:/typ srflx/).test(pc.localDescription.sdp))early=setTimeout(res,400)};
+ pc.addEventListener('icecandidate',soon);soon();setTimeout(res,TURN_API?7000:4000)});
+function closeNet(){try{vcOff();for(const[k,g]of[...VC.gains]){try{g.disconnect()}catch(e){}}VC.gains.clear()}catch(e){}
 for(const p of NET.peers)try{p.pc&&p.pc.close()}catch(e){}
  try{NET.host&&NET.host.pc&&NET.host.pc.close()}catch(e){}
  busClose();
@@ -2579,7 +2580,7 @@ for(const p of NET.peers)try{p.pc&&p.pc.close()}catch(e){}
 function newPeer(){const pc=new RTCPeerConnection(ICE),p={id:++PID,pc,rel:null,fast:null,up:0,slot:-1,el:'fire',gone:0};
  pc.onconnectionstatechange=()=>{if(pc.connectionState=='failed')peerLost(p,1)};pc.ontrack=e=>onTrack(p,e);return p}
 function chk(p){if(p.rel&&p.fast&&p.rel.readyState=='open'&&p.fast.readyState=='open'&&!p.up){p.up=1;
- if(NET.role=='guest'){say('Соединено. Ждём начала боя…');sendR({t:'hello',el:sel},p);let n=0;const iv=setInterval(()=>{if(G||p.gone||NET.host!==p||++n>30){clearInterval(iv);return}sendR({t:'hello',el:sel},p)},1000)}else renderLob()}}
+ if(NET.role=='guest'){say('Соединено. Ждём начала боя…');sendR({t:'hello',el:sel},p)}else renderLob()}}
 function wire(ch,p){ch.onmessage=e=>onMsg(e,p);ch.onopen=()=>chk(p);ch.onclose=()=>peerLost(p);chk(p)}
 function peerLost(p,pre){
  if(p.gone)return;p.gone=1;try{vcPeerGone(p)}catch(e){}
@@ -2593,8 +2594,7 @@ function peerLost(p,pre){
 /* поиск героя по месту в бою */
 const heroOf=p=>G&&G.heroes&&G.heroes.find(h=>h.peer===p.id);
 function onMsg(e,p){let m;try{m=JSON.parse(e.data)}catch(x){return}
- if(m.t=='hello'){if(NET.role=='host'&&!G){p.el=EL[m.el]?m.el:'fire';if(NET.quick)p.up=1;renderLob();if(NET.manual||(NET.quick&&(NET.size!=2||NET.peers.filter(q=>q.up).length>=3)))hostStart()}
-  else if(NET.role=='host'&&G&&G.mode=='host'){const h=heroOf(p);if(h)sendR({t:'start',slot:h.slot,team:h.team,size:G.size},p)}}
+ if(m.t=='hello'){if(NET.role=='host'&&!G){p.el=EL[m.el]?m.el:'fire';renderLob();if(NET.manual)hostStart()}}
  else if(m.t=='ch'){if(NET.role=='host'&&G&&G.mode=='host'){const h=heroOf(p),n=performance.now();if(h&&(!p.lc||n-p.lc>400)){p.lc=n;hostChat(h,m.c=='team'?'team':'all',m.x)}}}
  else if(m.t=='cm'){if(G&&G.mode=='guest'){const h=G.u.find(u=>u.t=='h'&&u.slot===m.s);chatShow(m.c,h,String(m.x).slice(0,120))}}
  else if(m.t=='vm'){if(NET.role=='host'){p.vmode=m.m=='team'?'team':'all';vcRoute()}}
@@ -2618,7 +2618,7 @@ function snap(){
  const p=G.p.map(q=>[Math.round(q.x),Math.round(q.y),Math.round(q.vx),Math.round(q.vy),q.team,q.col,q.r,q.tw?1:0]);
  return{t:'s',st:G.u.filter(e=>e.t=='h').map(e=>[e.slot,e.kl|0,e.as|0,e.deaths|0]),T:rd(G.time),u,p,k:G.kills,sh:window.shopSnap&&shopSnap()}}
 function netOut(dt){
- NET.acc+=dt;if(NET.acc<1/30)return;NET.acc=0;
+ NET.acc+=dt;if(NET.acc<1/20)return;NET.acc=0;
  sendF(snap());
  if(NET.fxq.length){sendR({t:'f',f:NET.fxq});NET.fxq=[]}
  if(G.over&&G.over<9&&!NET.overSent){sendR({t:'o',o:G.over,k:G.kills});NET.overSent=1}
@@ -2650,7 +2650,7 @@ function updG(dt){
 function endCheck(){
  if(G.over&&!G.shown){G.shown=1;const g=G;setTimeout(()=>{const w=(g.over==1?0:1)==MY;
   $('et').textContent=w?'Победа':'Поражение';play(w?'win':'lose');$('et').style.color=w?T[0]:T[1];
-  $('es').textContent=(g.sur!=null?(w?'Противник сдался. ':'Ваша команда сдалась. '):w?'Вражеская база разрушена. ':'Ваша база разрушена. ')+'Убийства героев: '+g.kills[MY]+' : '+g.kills[1-MY]+'.'+(g.sur!=null&&g.time<180?' Сдача раньше 3-й минуты: матч не засчитан.':'');$('end').hidden=false},900)}
+  $('es').textContent=(w?'Вражеская база разрушена. ':'Ваша база разрушена. ')+'Убийства героев: '+g.kills[MY]+' : '+g.kills[1-MY]+'.';$('end').hidden=false},900)}
 }
 
 
@@ -2688,9 +2688,6 @@ function onTrack(p,e){if(!e.track||e.track.kind!='audio')return;
   const t=aTr(p);if(t)t.sender.replaceTrack(p.outDest.stream.getAudioTracks()[0]).catch(()=>{});vcRoute()}
  else{try{const a=new Audio();a.srcObject=new MediaStream([e.track]);a.play().catch(()=>{});p.aud=a}catch(x){}}}
 function vcDrop(prefix){for(const[k,g]of[...VC.gains])if(k.startsWith(prefix)||k.split('>')[1]==prefix.replace('>','')){try{g.disconnect()}catch(e){}VC.gains.delete(k)}}
-const VOL={};
-function vcVol(lis,spk){const q=NET.peers.find(p=>'p'+p.id==lis),set=lis=='h'?VOL:(q&&q.vv)||{};
- const h=spk=='h'?G&&G.me:G&&G.heroes&&G.heroes.find(x=>'p'+x.peer==spk);return h&&set[h.slot]!=null?set[h.slot]:1}
 function vcRoute(){const ctx=VC.ctx;if(!ctx||NET.role!='host')return;
  const my=G&&G.me?G.me.team:0,spk=[],lis=[{id:'h',out:ctx.destination,team:my}];
  if(VC.src)spk.push({id:'h',node:VC.src,team:my,mode:CH.vc});
@@ -2699,21 +2696,18 @@ function vcRoute(){const ctx=VC.ctx;if(!ctx||NET.role!='host')return;
   if(p.outDest)lis.push({id:id,out:p.outDest,team:tm})}
  for(const sp of spk)for(const l of lis){if(sp.id==l.id)continue;const k=sp.id+'>'+l.id;let g=VC.gains.get(k);
   if(!g){g=ctx.createGain();sp.node.connect(g);g.connect(l.out);VC.gains.set(k,g)}
-  g.gain.value=(sp.mode=='all'||sp.team==l.team)?vcVol(l.id,sp.id):0}}
+  g.gain.value=(sp.mode=='all'||sp.team==l.team)?1:0}}
 function vcPeerGone(p){if(!p)return;const id='p'+p.id;for(const[k,g]of[...VC.gains])if(k.startsWith(id+'>')||k.endsWith('>'+id)){try{g.disconnect()}catch(e){}VC.gains.delete(k)}}
 function vcUi(){$('vcb').classList.toggle('on',!!VC.on);$('vch').textContent=CH.vc=='all'?'Все':'Команда'}
 async function vcToggle(){
- if(VC.busy){VC.cancel=1;return}
  if(VC.on){vcOff();return}
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){chatNote('Микрофон недоступен в этом браузере. Откройте файл в Chrome.');return}
- VC.busy=1;VC.cancel=0;
  try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-  VC.busy=0;if(VC.cancel){st.getTracks().forEach(t=>t.stop());vcUi();return}
   VC.stream=st;VC.on=1;const tr=st.getAudioTracks()[0];
   if(NET.role=='host'){const ctx=vcCtx();if(ctx){VC.src=ctx.createMediaStreamSource(st);vcRoute()}}
   else if(NET.host){const t=aTr(NET.host);if(t)await t.sender.replaceTrack(tr);sendR({t:'vm',m:CH.vc})}
-  vcUi()}catch(e){VC.busy=0;chatNote('Нет доступа к микрофону. Разрешите его в настройках браузера.')}}
-function vcOff(){if(VC.busy)VC.cancel=1;if(!VC.on&&!VC.stream){vcUi();return}VC.on=0;try{VC.stream&&VC.stream.getTracks().forEach(t=>t.stop())}catch(e){}VC.stream=null;
+  vcUi()}catch(e){chatNote('Нет доступа к микрофону. Разрешите его в настройках браузера.')}}
+function vcOff(){if(!VC.on&&!VC.stream){vcUi();return}VC.on=0;try{VC.stream&&VC.stream.getTracks().forEach(t=>t.stop())}catch(e){}VC.stream=null;
  if(NET.role=='host'){for(const[k,g]of[...VC.gains])if(k.startsWith('h>')){try{g.disconnect()}catch(e){}VC.gains.delete(k)}VC.src=null}
  else if(NET.host){const t=aTr(NET.host);if(t)t.sender.replaceTrack(null).catch(()=>{})}
  vcUi()}
@@ -2806,7 +2800,6 @@ function guestLob(m){
  $('lob').hidden=false;$('rcode').hidden=true;$('rshare').hidden=true;$('rgo').hidden=true;$('n0').hidden=true;$('nj0').hidden=true;$('man').hidden=true;
  rows($('slots'),it);say('Вы в комнате '+NET.room+'. Ждём, когда создатель начнёт бой.')}
 function hostStart(){
- if(G&&G.mode)return;
  const ps=NET.peers.filter(p=>p.up);if(!ps.length)return;
  for(const p of NET.peers)if(!p.up){p.gone=1;try{p.pc.close()}catch(e){}}
  NET.peers=ps;busClose();
@@ -3034,41 +3027,34 @@ window.duelSearch=o=>{QD=o;if(CFG.land)goLand();search()};
 const close0=closeNet;closeNet=function(){gen++;close0()};
 const btn=document.createElement('button');btn.id='quick';btn.className='go';btn.textContent='⚡ Онлайн игра';
 $('onl').before(btn);btn.hidden=!window.RTCPeerConnection;
-async function search(note,since0){
- closeNet();const my=gen,alive=()=>my===gen,id=rid();let peer='',room='',until=0,done=0,best='',pick=0;const t0=since0||Date.now(),two=!QD&&SZ==2,WAIT=180000;
- NET.size=QD?QD.size:SZ;$('net').querySelector('h1').textContent='Онлайн игра';$('menu').hidden=true;$('net').hidden=false;resetNetUI();for(const x of['n0','nj0','man'])$(x).hidden=true;
+async function search(note){
+ closeNet();const my=gen,alive=()=>my===gen,id=rid();let peer='',room='',until=0,done=0;const t0=Date.now();
+ NET.size=QD?QD.size:1;$('menu').hidden=true;$('net').hidden=false;resetNetUI();for(const x of['n0','nj0','man'])$(x).hidden=true;
  const status=()=>say(own()+(note||'Ищем соперника…')+' '+Math.round((Date.now()-t0)/1000)+' с');status();
  let timer=0;
  const go=async host=>{if(done||!alive())return;done=1;clearInterval(timer);say('Соперник найден! Подключаемся…');
   /* даём сообщению о паре уйти до смены канала */
   await new Promise(r=>setTimeout(r,500));if(!alive())return;
-  const lobby=two&&host?BUS.ts.splice(0):[];busClose();NET.role=host?'host':'guest';NET.room=room;NET.quick=1;if(QD){NET.size=QD.size;NET.coop=QD.coop}
+  busClose();NET.role=host?'host':'guest';NET.room=room;if(QD){NET.size=QD.size;NET.coop=QD.coop}
   try{
-   if(host){await busOpen(room,m=>{if(m.k=='seek'){if(two&&NET.peers.length<3)busSend({k:'match',id,to:m.id,room});return}return hostSig(m)});
-    if(!alive()){for(const t of lobby)t.close();return}BUS.ts.push(...lobby)}
+   if(host){await busOpen(room,hostSig)}
    else{NET.gid=rid();await busOpen(room,guestSig);const j=()=>busSend({k:'join',id:NET.gid,el:sel});j();
     NET.joinI=setInterval(()=>{if(!alive()||NET.host){clearInterval(NET.joinI);return}j()},1500)}
   }catch(e){if(alive()){closeNet();autoFail(e)}return}
   const since=Date.now();
   const w=setInterval(()=>{if(!alive()||(G&&G.mode)){clearInterval(w);return}
-   const up=NET.peers.filter(x=>x.up).length,q=host?up:NET.host&&NET.host.up,left=Math.max(0,Math.ceil((t0+WAIT-Date.now())/1000));
-   if(host&&up&&(!two||up>=3||!left)){clearInterval(w);setTimeout(()=>{if(alive())hostStart()},800);return}
-   if(two&&q){say(own()+(host?'Игроков: '+(up+1)+' из 4. Боты займут свободные места через '+left+' с':'Вы в матче. Ждём остальных игроков…'));return}
-   if(Date.now()-since>20000){clearInterval(w);search('Не получилось соединиться, ищем снова…',two?t0:0)}},300)};
+   const q=host?NET.peers.find(x=>x.up):NET.host&&NET.host.up;
+   if(host&&q){clearInterval(w);setTimeout(()=>{if(alive())hostStart()},800);return}
+   if(Date.now()-since>25000&&!q){clearInterval(w);search('Не получилось соединиться, ищем снова…')}},300)};
  const onm=m=>{if(!alive()||done||m.id===id)return;
-  if(two&&m.k=='seek'){if(id<m.id&&!best){room=room||genCode();busSend({k:'match',id,to:m.id,room})}}
-  else if(two&&m.to===id&&m.k=='match'){if(m.id<id&&(!best||m.id<best)){best=m.id;room=m.room;
-    if(!pick)pick=setTimeout(()=>{if(!alive()||done)return;busSend({k:'ok',id,to:best,room});go(false)},1500)}}
-  else if(two&&m.to===id&&m.k=='ok'){if(!best&&m.room==room)go(true)}
-  else if(m.k=='seek'){if(id<m.id&&(Date.now()>until||peer==m.id)){peer=m.id;room=room||genCode();until=Date.now()+5000;busSend({k:'match',id,to:m.id,room})}}
+  if(m.k=='seek'){if(id<m.id&&(Date.now()>until||peer==m.id)){peer=m.id;room=room||genCode();until=Date.now()+5000;busSend({k:'match',id,to:m.id,room})}}
   else if(m.to!==id)return;
   else if(m.k=='match'){if(peer&&peer!=m.id&&Date.now()<until)return;room=m.room;busSend({k:'ok',id,to:m.id,room});go(false)}
   else if(m.k=='ok'&&m.id==peer&&m.room==room)go(true)};
- try{await busOpen(QD?'duel-'+QD.q:two?'queue2-v1':'queue-v1',onm)}catch(e){if(alive()){closeNet();autoFail(e)}return}
+ try{await busOpen(QD?'duel-'+QD.q:'queue-v1',onm)}catch(e){if(alive()){closeNet();autoFail(e)}return}
  if(!alive()||done)return;
  const seek=()=>busSend({k:'seek',id});seek();let n=0;
- timer=setInterval(()=>{if(!alive()||done){clearInterval(timer);return}
-  if(two&&Date.now()-t0>WAIT){clearInterval(timer);closeNet();$('net').hidden=true;start({size:2});return}status();if(++n%2==0)seek()},1000);
+ timer=setInterval(()=>{if(!alive()||done){clearInterval(timer);return}status();if(++n%2==0)seek()},1000);
 }
 btn.onclick=()=>{QD=null;if(CFG.land)goLand();search()};
 })();
@@ -3098,7 +3084,7 @@ addEventListener('keydown',e=>{
  if(e.repeat||!playing()||/INPUT|TEXTAREA/.test(e.target.tagName))return;
  const B=CFG.binds;
  if(e.code==B.chat){if(G.mode){e.preventDefault();keys={};$('cbar').hidden=false;setTimeout(()=>$('cin').focus(),0)}return}
- if(e.code==B.voice){if(G.mode&&!e.repeat)vcToggle();return}
+ if(e.code==B.voice){if(G.mode)vcToggle();return}
  const i=['s1','s2','s3','s4'].findIndex(k=>B[k]==e.code);if(i<0)return;
  if(G.me.lv<UNL[i]){play('deny');return}
  drop();sel1=i;update()},true);
@@ -3130,7 +3116,7 @@ const open0=openSet;openSet=function(f){open0(f);hide()};
 </script>
 <script>
 /* ---------- проверка версии: при каждом обновлении игры увеличивайте GAME_VER ---------- */
-const GAME_VER=38;
+const GAME_VER=17;
 (()=>{
 if(!/^https?:/.test(location.protocol))return;
 let bar=null;
@@ -3268,7 +3254,6 @@ const has=(u,k)=>u.bag.includes(k)||(k!='hat'&&u.bag.includes('quad'));
 const buy=(u,k)=>shopMsg(u,{op:'buy',k});
 const use=(u,k)=>{const i=u.bag.indexOf(k);if(i>=0&&i<6)shopMsg(u,{op:'use',i})};
 function walk(u,dt,x,y){
- if(G.size==2)return mvTo(u,x,y,dt,EL[u.el].sp*2);
  /* из леса и в лес ходим только по тропе */
  let tx=x,ty=y;const path=q=>PATHS.reduce((a,b)=>Math.abs(b-q)<Math.abs(a-q)?b:a);
  const out=v=>low(v)>640;if(out(u.y)&&(!out(y)||(u.y<320)!=(y<320))){const p=path(u.x);tx=p;ty=Math.abs(u.x-p)>25?u.y:320}
@@ -3287,11 +3272,11 @@ const ai0=ai,think=function(u,dt){
  /* фармит не дольше 20 с, потом 40 с идёт на линию */
  if(u.farm&&G.time>u.farmEnd){u.farm=false;u.noFarm=G.time+40}
  if(G.time>(u.noFarm||0)&&u.hp>u.mh*(u.farm?.45:PERS[u.el].farm)){
-  let m=null,best=G.size==2?1150:850;for(const e of G.u)if(e.t=='n'&&!e.dead){const d=dist(u,e);if(d<best){best=d;m=e}}
-  if(m&&!u.farm)u.farmEnd=G.time+(G.size==2?30:20);u.farm=!!m;
-  if(m){if(best>190||(G.size!=2&&low(u.y)<640))return walk(u,dt,m.x,m.y);if(!m.agg)m.agg=u;return ai0(u,dt)}
+  let m=null,best=850;for(const e of G.u)if(e.t=='n'&&!e.dead){const d=dist(u,e);if(d<best){best=d;m=e}}
+  if(m&&!u.farm)u.farmEnd=G.time+20;u.farm=!!m;
+  if(m){if(best>190||low(u.y)<640)return walk(u,dt,m.x,m.y);if(!m.agg)m.agg=u;return ai0(u,dt)}
  }else u.farm=false;
- if(G.size!=2&&low(u.y)>640)return walk(u,dt,u.x,320);
+ if(low(u.y)>640)return walk(u,dt,u.x,320);
  ai0(u,dt)};
 /* страховка: бот не заходит под вражескую башню без своих крипов */
 ai=function(u,dt){const x=u.x,y=u.y;think(u,dt);const t=unsafeTower(u,u.x,u.y,382);if(t&&Math.hypot(u.x-t.x,u.y-t.y)<Math.hypot(x-t.x,y-t.y)){u.x=x;u.y=y;u.smx=u.smy=0;u.mv={x:0,y:0}}};
@@ -3304,7 +3289,6 @@ const C=30,W0=Math.ceil((XR-XL)/C),H0=Math.ceil((WH-YT)/C),px=i=>XL+i%W0*C+C/2,p
 let grid=null;
 const free=i=>{const x=px(i),y=py(i);return canGo(x,y)&&!TREES.some(([tx,ty,r])=>Math.hypot(x-tx,y-ty)<r+5)};
 function route(u){
- if(G.size==2)return[];
  if(!grid)grid=Array.from({length:W0*H0},(_,i)=>free(i));
  const s=Math.max(0,Math.min(H0-1,(u.y-YT)/C|0))*W0+Math.max(0,Math.min(W0-1,(u.x-XL)/C|0)),from=new Map([[s,s]]),q=[s];
  for(let n=0;n<q.length;n++){const c=q[n];
@@ -3312,7 +3296,7 @@ function route(u){
   for(const d of[-1,1,-W0,W0]){const k=c+d;if(k<0||k>=W0*H0||from.has(k)||!grid[k]||(Math.abs(d)==1&&(k/W0|0)!=(c/W0|0)))continue;from.set(k,c);q.push(k)}}
  return[]}
 const base=ai;ai=function(u,dt){
- const off=G.size!=2&&(u.y<190||u.y>450);u.offT=off?(u.offT||0)+dt:0;
+ const off=u.y<190||u.y>450;u.offT=off?(u.offT||0)+dt:0;
  if(!off)u.way=null;
  else if(!u.way&&u.offT>(u.farm?15:4)&&!G.u.some(e=>e.t=='h'&&!e.dead&&e.team!=u.team&&dist(u,e)<250)){u.way=route(u);u.farm=false;u.noFarm=G.time+40}
  if(u.way&&u.way.length&&u.stun<=0){const[x,y]=u.way[0],dx=x-u.x,dy=y-u.y,d=Math.hypot(dx,dy);if(d<14){u.way.shift();return}ctl(u,dt,dx/d,dy/d,0);return}
@@ -3346,7 +3330,7 @@ treeDist=function(x,y,ang,max){const dx=Math.cos(ang),dy=Math.sin(ang);let m=max
 /* языки */
 const en=CFG.lang=='en';
 const row=document.createElement('div');row.className='row';
-for(const[k,n]of[['ru','Русский'],['en','English']]){const b=document.createElement('button');b.className=(en?'en':'ru')==k?'sm':'sm alt';b.textContent=n;b.onclick=()=>{CFG.lang=k;saveCfg();for(const x of row.children)x.className=x===b?'sm':'sm alt';window.langSwitch()};row.append(b)}
+for(const[k,n]of[['ru','Русский'],['en','English']]){const b=document.createElement('button');b.className=(en?'en':'ru')==k?'sm':'sm alt';b.textContent=n;b.onclick=()=>{CFG.lang=k;saveCfg();location.reload()};row.append(b)}
 $('set').querySelector('input[type=range]').closest('.box').prepend(row);
 if(!en)return;
 $('howto').textContent='Phone: move with the left stick. Drag an ability button to aim and release; a quick tap hits the nearest enemy. Hold the button for the water beam. Cancel: drag to ✕. PC: WASD or arrows, abilities Q, F, E, R, left click to cast, right click to cancel, T chat, V voice. Keys can be changed in settings. Spend coins in the shop at your fountain.';
@@ -3431,7 +3415,7 @@ function profile(){setTimeout(()=>{const s=document.querySelector('#pnick')?.clo
  <div>${T('Матчей','Matches')}: ${P.games} · ${T('Побед','Wins')}: ${P.wins} (${P.games?Math.round(P.wins/P.games*100):0}%) · ${T('Убийств команды','Team kills')}: ${P.kills}</div><table>${rows}</table>`);
  const n=d.querySelector('#pnick');n.value=P.nick;n.oninput=()=>{P.nick=n.value;save()};
  d.querySelectorAll('img').forEach(i=>i.onclick=()=>{P.ava=i.dataset.a;save();d.querySelectorAll('img').forEach(x=>x.className=x==i?'on':'')})}
-const pb=document.createElement('button');pb.id='prof';pb.className='go alt';pb.textContent=T('👤 Профиль','👤 Profile');$('onl').after(pb);
+const pb=document.createElement('button');pb.id='prof';pb.textContent=T('👤 Профиль','👤 Profile');$('onl').after(pb);
 /* запись матча: раз в полсекунды */
 const NM={heal:['Зелье исцеления','Healing potion'],mana:['Зелье маны','Mana potion'],apple:['Яблоко','Apple'],hat:['Шапка','Hat'],green:['Сфера здоровья','Health orb'],blue:['Сфера маны','Mana orb'],red:['Сфера урона','Damage orb'],yellow:['Сфера скорости','Speed orb'],quad:['Сфера 4 элементов','4 elements orb']};
 let rec=null,last=null;
@@ -3443,9 +3427,9 @@ setInterval(()=>{
  if(!rec||rec.g!==G){rec={g:G,a:{c:0,sum:0,bag:[],buy:[]},b:{c:0,sum:0,bag:[],buy:[]},m:[[0,0]],done:0};$('mstat')?.remove()}
  if(rec.done)return;track(G.me,rec.a);if(foe)track(foe,rec.b);
  const n=Math.floor(G.time/60);while(rec.m.length<=n)rec.m.push([rec.a.sum,rec.b.sum]);
- if(G.over||!$('end').hidden){rec.done=1;const G_over=G.over,G_team=G.me.team,mx=G.size==2&&G.mode?4:1,early=G.sur!=null&&G.time<180;rec.m.push([rec.a.sum,rec.b.sum]);rec.t=G.time;last=rec;
+ if(G.over||!$('end').hidden){rec.done=1;const G_over=G.over,G_team=G.me.team;rec.m.push([rec.a.sum,rec.b.sum]);rec.t=G.time;last=rec;
   const k=G.kills[G.me.team]||0,win=(G.kills&&$('end').textContent.match(/Победа|Victory/))?1:0,el=G.me.el;
-  setTimeout(()=>{if(early)return;const w=(G_over==1||G_over==2)&&(G_over==1?0:1)==G_team?1:0;P.games++;P.wins+=w;P.kills+=k;P.m[el]=(P.m[el]||0)+((w?100:50)+k*10)*mx;save()},300);
+  setTimeout(()=>{const w=(G_over==1||G_over==2)&&(G_over==1?0:1)==G_team?1:0;P.games++;P.wins+=w;P.kills+=k;P.m[el]=(P.m[el]||0)+(w?100:50)+k*10;save()},300);
   const b=document.createElement('button');b.id='mstat';b.textContent=T('📈 Статистика матча','📈 Match stats');b.onclick=stats;$('end').append(b)}
 },500);
 function stats(){const R=last,m=R.m,top=Math.max(10,...m.flat()),line=(j,c)=>`<polyline fill="none" stroke="${c}" stroke-width="3" points="${m.map((v,i)=>(i/(m.length-1)*300+5)+','+(125-v[j]/top*120)).join(' ')}"/>`;
@@ -3469,9 +3453,13 @@ const URL_='https://bwddjiywejcooxaadgmv.supabase.co',KEY='sb_publishable_3Gv_GR
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let ses=get('sb_sess'),busy=null,ready=null;
+/* обход блокировки: сначала свой Cloudflare Worker, при сбое напрямую */
+const PROXY='https://erty.mama90goha.workers.dev';let base=PROXY;
 async function call(path,{method='GET',body,token,prefer}={}){
  const h={apikey:KEY,'Content-Type':'application/json'};if(token)h.Authorization='Bearer '+token;if(prefer)h.Prefer=prefer;
- const r=await fetch(URL_+path,{method,headers:h,body:body&&JSON.stringify(body)}),t=await r.text(),d=t?JSON.parse(t):null;
+ let r;for(let n=0;;n++){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),9000);
+  try{r=await fetch(base+path,{method,headers:h,body:body&&JSON.stringify(body),signal:ac.signal});break}catch(e){base=base==PROXY?URL_:PROXY;if(method!='GET'||n>=2)throw new TypeError('Нет связи с сервером');await new Promise(z=>setTimeout(z,800*(n+1)))}finally{clearTimeout(tm)}}
+ const t=await r.text(),d=t?JSON.parse(t):null;
  if(!r.ok){const e=new Error(d&&(d.message||d.msg||d.error_description)||'Ошибка '+r.status);e.status=r.status;throw e}return d}
 function auth(){if(ses&&ses.exp>Date.now()+60000)return Promise.resolve(ses);
  return busy||(busy=(async()=>{let d=null;
@@ -3583,8 +3571,11 @@ async function friends(){const s=sheet('Друзья'),top=el('div',null,s.body)
  }catch(e){fail(e)}}
 
 async function world(){const s=sheet('Топ мира');s.body.textContent='Загрузка…';
- try{await push();const rows=await api('players?select=*&games=gt.0&order=wins.desc,kills.desc&limit=50');
+ try{let rows,old=false;await push().catch(()=>{});
+  try{rows=await api('players?select=*&games=gt.0&order=wins.desc,kills.desc&limit=50');try{localStorage.setItem('arenaTop',JSON.stringify(rows))}catch(e){}}
+  catch(e){try{rows=JSON.parse(localStorage.getItem('arenaTop'))}catch(x){}if(!rows){s.body.textContent='Сервер недоступен из этой сети. Проверьте интернет или включите другую сеть (Wi-Fi/VPN).';const b=document.createElement('button');b.textContent='Повторить';b.onclick=()=>{s.d.remove();world()};s.body.append(document.createElement('br'),b);return}old=true}
   s.body.textContent=rows.length?'':'Пока никто не сыграл ни одного матча.';
+  if(old){const n=document.createElement('div');n.textContent='Нет связи: показан сохранённый список.';s.body.append(n)}
   rows.forEach((p,i)=>{const w=banner(p,s.body,`Место ${i+1} · побед: ${p.wins} · нажмите, чтобы увидеть мастерство`);w.style.cursor='pointer';w.onclick=()=>card(p)})
  }catch(e){s.body.textContent='Не получилось: '+e.message}}
 
@@ -3634,10 +3625,10 @@ const h0=hurt;hurt=function(u,d,bs,src){
   for(const h of G.heroes)if(h.team==t){h.buff=BOSS.buff;h.coins=(h.coins||0)+60}
   FX({k:'t',x:u.x,y:u.y-60,s:(t==0?'Команда 1':'Команда 2')+' получает силу леса!',t:3,m:3,c:'#ffe27a'});SND('levelup',u.x,u.y)}};
 function spawnBoss(){
- const two=G.size==2,low=Math.random()<.5,by=two?320:low?715:-75,camp=two?99:low?1:4;
+ const low=Math.random()<.5,by=low?715:-75,camp=low?1:4;
  G.u=G.u.filter(u=>!(u.t=='n'&&u.camp==camp));
  G.u.push(mk({t:'n',team:2,mt:'boss',camp,by,x:1200,y:by,r:34,hp:300,mh:300,xpv:150,agg:null,atk:null,at:0,an:0,root:null}));
- FX({k:'t',x:G.me.x,y:G.me.y-70,s:'Страж леса пробудился! ('+(two?'центр карты':(low?'нижняя':'верхняя')+' средняя поляна')+')',t:4,m:4,c:'#9dff9a'});SND('horn')}
+ FX({k:'t',x:G.me.x,y:G.me.y-70,s:'Страж леса пробудился! ('+(low?'нижняя':'верхняя')+' средняя поляна)',t:4,m:4,c:'#9dff9a'});SND('horn')}
 const n0=neutral;neutral=function(u,dt){
  if(u.mt!='boss')return n0(u,dt);
  if(u.at>0){u.at-=dt;if(u.at<=0)u.atk=null}
@@ -3649,7 +3640,7 @@ const n0=neutral;neutral=function(u,dt){
  if(!near(u.agg))u.agg=G.u.find(h=>h.t=='h'&&near(h))||null;
  const t=u.agg;if(!t){u.hp=Math.min(u.mh,u.hp+40*dt);mvTo(u,1200,u.by,dt,90);return}
  const k=u.an%3,far=dist(u,t)>u.r+t.r+40;
- if(far){mvTo(u,t.x,t.y,dt,90);if(G.size!=2)u.y=u.by<320?Math.min(190,u.y):Math.max(450,u.y)}
+ if(far){mvTo(u,t.x,t.y,dt,90);u.y=u.by<320?Math.min(190,u.y):Math.max(450,u.y)}
  if(u.cd>0||(k==0&&far))return;u.cd=1.8;u.an++;SND('wolf',u.x,u.y);
  if(k==0){u.atk={x:t.x,y:t.y};u.at=.3;
   for(const h of G.u)if(h.t=='h'&&!h.dead&&dist(u,h)<120)hurt(h,30,1,u);
@@ -3754,7 +3745,7 @@ const c0=chk;chk=function(p){
  FX({k:'t',x:h.x,y:h.y-h.r-30,s:'Игрок вернулся',t:2,m:2,c:'#fff'})};
 /* гость */
 function rejoin(d){
- closeNet();Object.assign(NET,{role:'guest',room:d.room,gid:d.gid,quick:d.q});sel=d.el;G=null;
+ closeNet();Object.assign(NET,{role:'guest',room:d.room,gid:d.gid});sel=d.el;G=null;
  $('hud').hidden=$('menu').hidden=$('end').hidden=true;$('net').hidden=false;resetNetUI();for(const x of['n0','nj0','man'])$(x).hidden=true;
  const until=Date.now()+WAIT;
  const tryOnce=async()=>{
@@ -3780,251 +3771,11 @@ setInterval(()=>{const now=Date.now();tick++;
   if(tick%20==0&&G.heroes.some(h=>h.gid&&!h.peer)&&!NET.peers.some(p=>!p.up&&!p.gone))busOpen(NET.room,reSig).catch(()=>{})}
  if(G&&G.mode=='guest'){
   if(G.over)return save();
-  if(NET.gid&&!NET.manual){save({room:NET.room,gid:NET.gid,el:sel,q:NET.quick,t:now});if(!document.hidden&&NET.host&&now-seen>8000)peerLost(NET.host)}}
+  if(NET.gid&&!NET.manual){save({room:NET.room,gid:NET.gid,el:sel,t:now});if(!document.hidden&&NET.host&&now-seen>8000)peerLost(NET.host)}}
  back.hidden=!load()},1000);
 const back=mkEl('button',$('go').parentNode,'↩ Вернуться в матч');back.className='go';back.hidden=!load();
 back.onclick=()=>{const d=load();if(d){seen=Date.now();rejoin(d)}};
 $('leave').addEventListener('click',()=>save());
-})();
-</script>
-<script>
-/* ===== громкость голоса каждого игрока ===== */
-(()=>{
-const el=(tag,p,txt,css)=>{const e=document.createElement(tag);if(txt)e.textContent=txt;if(css)e.style.cssText=css;p.appendChild(e);return e};
-const wrap=el('div',$('hud'),'','pointer-events:auto;position:fixed;z-index:7;right:8px;top:36%;display:none;flex-direction:column;align-items:flex-end;gap:4px');
-const btn=el('button',wrap,'🔊','width:40px;height:40px;padding:0;font-size:18px');btn.className='sm alt';
-const box=el('div',wrap,'','display:none;background:#000c;color:#fff;border-radius:8px;padding:6px;font-size:12px');
-let key='';
-function render(){
- const list=G.u.filter(u=>u.t=='h'&&u!==G.me&&u.slot!=null&&(G.mode!='host'||u.peer));
- key=list.map(h=>h.slot).join()+G.mode;box.textContent='';
- if(!list.length)el('div',box,'Нет других игроков');
- for(const h of list){const row=el('div',box,'','display:flex;align-items:center;gap:6px;margin:3px 0');
-  el('span',row,EL[h.el].n+(h.team==G.me.team?' (союзник)':' (враг)'),'flex:1;min-width:110px');
-  let val;const show=()=>val.textContent=Math.round((VOL[h.slot]??1)*100)+'%';
-  const step=d=>{VOL[h.slot]=Math.max(0,Math.min(2,(VOL[h.slot]??1)+d));show();
-   if(G.mode=='guest')sendR({t:'vl',s:h.slot,v:VOL[h.slot]});else vcRoute()};
-  const add=(t,d)=>{const b=el('button',row,t,'width:32px;height:32px;padding:0;font-size:18px');b.className='sm';b.onclick=()=>step(d)};
-  add('−',-.25);val=el('span',row,'','width:40px;text-align:center');add('+',.25);show()}}
-btn.onclick=()=>{const open=box.style.display=='none';box.style.display=open?'block':'none';if(open)render()};
-const om=onMsg;onMsg=function(e,p){let m;try{m=JSON.parse(e.data)}catch(x){}
- if(m&&m.t=='vl'&&NET.role=='host'){(p.vv=p.vv||{})[m.s]=Math.max(0,Math.min(2,+m.v||0));vcRoute()}
- om(e,p)};
-/* новый бой начинается с обычной громкости */
-const st=start;start=function(c){for(const k in VOL)delete VOL[k];box.style.display='none';st(c)};
-})();
-</script>
-<script>
-/* ===== карта 2 на 2: два пути крипов, паутина лесных троп, босс в центре ===== */
-const M2=(()=>{
-const RX=1640,RY=1335,segs=[],dots=[],camps=[];
-const prof=c=>Math.pow(Math.max(0,1-Math.abs(c)**3),.45);
-const ring=(k,a)=>[-RX*k*Math.cos(a),-RY*k*prof(Math.cos(a))];
-const at=x=>[-x,-RY*prof(x/RX)];
-/* задаём четверть карты и отражаем: обе стороны одинаковые */
-const mir=fn=>{for(const a of[1,-1])for(const b of[1,-1])fn(p=>[1200+a*p[0],320+b*p[1]])};
-mir(m=>{const seg=(p,q,w,road)=>segs.push([...m(p),...m(q),w,road]);
- for(let i=0;i<14;i++)seg(ring(1,i*.1122),ring(1,(i+1)*.1122),130,1);
- for(let i=0;i<8;i++)seg(ring(.54,i*.1963),ring(.54,(i+1)*.1963),60);
- seg([0,0],at(790),75);seg([0,0],[0,-1850],60);seg([0,0],[-RX,0],75);seg([-RX,0],[-2250,0],140);
- seg([-660,0],[-980,-750],55);seg([-980,-750],at(1230),55);seg([-1215,-1565],at(970),55);
- for(const p of[[0,-1850],[-1215,-1565],[0,-990],[-980,-750],[0,-475],[-660,0]]){const[x,y]=m(p);if(!camps.some(c=>c[0]==x&&c[1]==y))camps.push([x,y])}});
-for(const x of[1200-RX,1200+RX])dots.push([x,320,560]);dots.push([1200,320,330]);
-for(const[x,y]of camps)dots.push([x,y,135]);
-const dSeg=(x,y,[ax,ay,bx,by])=>{const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(x-ax-dx*t,y-ay-dy*t)};
-const slow=(x,y)=>dots.some(([a,b,r])=>Math.hypot(x-a,y-b)<r)||segs.some(q=>dSeg(x,y,q)<q[4]);
-const BW=645,BH=523,bits=new Uint8Array(BW*BH);
-const walk=(x,y)=>{const i=(x+1380)>>3,j=(y+1770)>>3;if(i<0||j<0||i>=BW||j>=BH)return false;const k=j*BW+i;return(bits[k]||(bits[k]=slow(i*8-1376,j*8-1766)?1:2))==1};
-const laneY=(x,l)=>320+l*RY*prof((x-1200)/RX);
-const paths=[-1,1].map(l=>Array.from({length:49},(_,i)=>{const c=Math.cos(i*Math.PI/48);return[1200-RX*c,320+l*RY*prof(c)]}));
-const lane=(u,dt,sp)=>{const P=paths[u.ln>0?1:0],d=u.team?-1:1,dst=i=>Math.hypot(P[i][0]-u.x,P[i][1]-u.y);
- if(u.wi==null||dst(u.wi)>420){let best=0;for(let i=1;i<49;i++)if(dst(i)<dst(best))best=i;u.wi=Math.max(0,Math.min(48,best+d))}
- if(dst(u.wi)<100)u.wi=Math.max(0,Math.min(48,u.wi+d));
- mvTo(u,P[u.wi][0],P[u.wi][1],dt,sp)};
-const wave=n=>{for(let t=0;t<2;t++)for(const ln of[-1,1]){const add=(mt,d,r,hp)=>{const x=t?1200+RX-d:1200-RX+d;G.u.push(mk({t:'m',mt,team:t,ln,x,y:320+ln*(40+d*.9),r,hp,mh:hp}))};
- add('w',190,11,75);add('w',240,11,75);add('w',290,11,75);add('a',80,10,45);add('a',130,10,45);if(n%5==0)add('c',60,16,150)}};
-let grid=null;
-/* картинка карты: тот же стиль, что и на карте 1 на 1 */
-const C=640,chunks=new Map();let items=null;
-const paved=(x,y)=>dots.some(([a,b,r])=>r>200&&Math.hypot(x-a,y-b)<r)||segs.some(q=>q[5]&&dSeg(x,y,q)<q[4]-2);
-const paintChunk=(c,ox,oy)=>{const vis=(x,y,r)=>x+r>ox&&x-r<ox+C&&y+r>oy&&y-r<oy+C;
- let seed=7;const R=(a,b)=>{seed=seed*16807%2147483647;return a+seed/2147483647*(b-a)};
- const dot=(x,y,r,col)=>{if(!vis(x,y,r))return;c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()};
- const poly=(x,y,r,n,a,col,line)=>{if(!vis(x,y,r))return;c.beginPath();for(let i=0;i<n;i++){const t=a+i*6.283/n;c.lineTo(x+Math.cos(t)*r,y+Math.sin(t)*r)}c.closePath();c.fillStyle=col;c.fill();if(line){c.strokeStyle=line;c.lineWidth=3;c.stroke()}};
- const g=c.createLinearGradient(0,YT,0,WH);g.addColorStop(0,'#10241f');g.addColorStop(.5,'#1d3a2e');g.addColorStop(1,'#10241f');c.fillStyle=g;c.fillRect(XL,YT,XR-XL,WH-YT);
- for(let i=0;i<1400;i++)dot(R(XL,XR),R(YT,WH),R(6,34),i%2?'#ffffff06':'#00000014');
- /* каменная кладка */
- const t=document.createElement('canvas');t.width=208;t.height=120;const tc=t.getContext('2d');tc.fillStyle='#38403c';tc.fillRect(0,0,208,120);
- for(let row=0;row<4;row++)for(let x=-(row%2)*26;x<208;x+=52){const col=['#47504a','#4c554e','#434b46','#505851'][(row*3+((x+26)/52|0)%4)%4];tc.fillStyle=col;tc.fillRect(x+2,row*30+2,48,26);if(x<0)tc.fillRect(x+210,row*30+2,48,26)}
- const stone=c.createPattern(t,'repeat');
- const paint=(extra,col,road)=>{c.lineCap='round';c.strokeStyle=col;for(const[a,b,x,y,w,r]of segs){if(!!r!=road||Math.max(a,x)+w+20<ox||Math.min(a,x)-w-20>ox+C||Math.max(b,y)+w+20<oy||Math.min(b,y)-w-20>oy+C)continue;c.lineWidth=(w+extra)*2;c.beginPath();c.moveTo(a,b);c.lineTo(x,y);c.stroke()}};
- paint(10,'#2a3326',false);paint(8,'#6b7263',true);
- for(const[x,y,r]of dots)if(r>200){dot(x,y+6,r+8,'#0005');dot(x,y,r+8,'#6b7263')}
- paint(0,'#4a4026',false);paint(0,stone,true);
- for(const[x,y,r]of dots)if(r>200)dot(x,y,r,stone);
- /* камни вдоль дорог */
- for(const[a,b,x,y,w,road]of segs){if(!road)continue;const L=Math.hypot(x-a,y-b),nx=(b-y)/L,ny=(x-a)/L;
-  for(let d=40;d<L;d+=110)for(const k of[-1,1]){const px=a+(x-a)*d/L+nx*k*(w+4),py=b+(y-b)*d/L+ny*k*(w+4);if(!paved(px,py))poly(px,py,11,6,0,'#878d79','#2c332e')}}
- /* площадки крепостей и центр */
- for(const x of[1200-RX,1200+RX])for(const k of[1,.68,.4]){poly(x,320,330*k,8,.393,k==.68?'#3b4644':'#4f5a58','#939a86')}
- poly(1200,320,300,12,0,'#434d50','#a3a890');poly(1200,320,222,12,.26,'#2f3a40','#77806f');
- for(const r of[180,115]){c.strokeStyle='#cfe9d840';c.lineWidth=4;c.beginPath();c.arc(1200,320,r,0,7);c.stroke()}
- poly(1200,320,70,4,0,'#5f8f99','#d6f6ff');
- ['#ff8a3d','#4fb4ff','#c49a55','#a9e6dc'].forEach((col,i)=>{const a=.785+i*1.5708,x=1200+Math.cos(a)*222,y=320+Math.sin(a)*222;dot(x,y,34,col+'33');dot(x,y,15,col)});
- /* поляны: трава, камни, пень */
- for(const[x,y]of camps){seed=1+Math.abs(x*7+y*13|0);if(!vis(x,y,170))continue;dot(x,y,135,'#3f4a2c');
-  for(let i=0;i<70;i++){const a=R(0,6.28),d=Math.sqrt(R(0,1))*110;dot(x+Math.cos(a)*d,y+Math.sin(a)*d,R(9,24),['#4a402655','#3b4a2a55','#55482c44'][R(0,3)|0])}
-  for(let i=0;i<60;i++){const a=R(0,6.28),d=R(70,145),px=x+Math.cos(a)*d,py=y+Math.sin(a)*d;c.strokeStyle='#5f8f4e';c.lineWidth=2;c.beginPath();for(const k of[-5,0,5]){c.moveTo(px,py);c.lineTo(px+k,py-R(6,12))}c.stroke()}
-  for(let i=0;i<7;i++){const a=R(0,6.28),px=x+Math.cos(a)*125,py=y+Math.sin(a)*125;dot(px+2,py+3,8,'#0005');poly(px,py,R(5,9),6,R(0,6),'#66716a')}
-  dot(x+90,y+60,13,'#5a4128');dot(x+90,y+57,10,'#9a7a50');dot(x+90,y+57,4,'#6e5234')}
- for(const x of[FOUNT[0].x,FOUNT[1].x]){dot(x,324,156,'#0005');poly(x,320,150,8,.393,'#4f5a58','#939a86');poly(x,320,108,8,0,'#3b4644','#6d766b')}
- for(const[x,y,k,sd]of items.deco){if(!vis(x,y,30))continue;seed=sd;
-  if(k<.25){dot(x+4,y+6,16,'#0004');for(const[dx,dy,r,col]of[[-9,3,11,'#24503a'],[9,4,12,'#2a5a40'],[0,-6,14,'#356b4a']])dot(x+dx,y+dy,r,col);dot(x-4,y-10,4,'#ffffff1c')}
-  else if(k<.5){dot(x+3,y+4,12,'#0004');poly(x,y,R(9,17),6,R(0,6),'#59645f','#2b3430')}
-  else if(k<.58){dot(x,y,18,'#8fe0ff14');poly(x,y,R(9,14),4,1.57,'#7fc6d6','#d6f6ff')}
-  else for(let j=0;j<5;j++)dot(x+R(-14,14),y+R(-9,9),2,['#7fb069','#d9c36a','#6fa57f'][R(0,3)|0])}
- for(const[px,py,k]of items.trees){if(!vis(px,py,40))continue;dot(px+5,py+9,17*k,'#0005');
-  for(const[dy,w,col]of[[8,20,'#173d2c'],[-3,16,'#1f4f38'],[-13,11,'#2b6546']]){c.fillStyle=col;c.beginPath();c.moveTo(px-w*k,py+(dy+8)*k);c.lineTo(px,py+(dy-16)*k);c.lineTo(px+w*k,py+(dy+8)*k);c.fill()}}};
-/* расположение леса считаем один раз за бой */
-const draw=()=>{let seed=11;const R=(a,b)=>{seed=seed*16807%2147483647;return a+seed/2147483647*(b-a)};
- const free=(x,y,m)=>![[0,0],[m,0],[-m,0],[0,m],[0,-m]].some(([a,b])=>walk(x+a,y+b));
- const deco=[],trees=[];chunks.clear();
- for(let i=0;i<950;i++){const x=R(XL,XR),y=R(YT,WH),k=R(0,1),sd=1+(R(0,1e6)|0);if(free(x,y,22))deco.push([x,y,k,sd])}
- for(let y=YT+10;y<WH;y+=48)for(let x=XL+10;x<XR;x+=50){const px=x+R(-11,11),py=y+R(-9,9),k=R(.75,1.25);
-  if(free(px,py,17))trees.push([px,py,k])}
- items={deco,trees};TREES.length=0;return{width:XR-XL,height:WH-YT}};
-/* рисуем только видимые куски, не больше двух новых за кадр */
-const blit=(sx,sy,sw,sh)=>{let made=0;
- for(let j=sy/C|0;j*C<sy+sh;j++)for(let i=sx/C|0;i*C<sx+sw;i++){const key=i+','+j;let t=chunks.get(key);
-  if(!t){if(made++>0){X.fillStyle='#1b382b';X.fillRect(XL+i*C,YT+j*C,C,C);continue}
-   t=document.createElement('canvas');t.width=t.height=C+2;const c=t.getContext('2d',{alpha:false});c.translate(-(XL+i*C),-(YT+j*C));paintChunk(c,XL+i*C,YT+j*C)}
-  chunks.delete(key);chunks.set(key,t);X.drawImage(t,XL+i*C,YT+j*C);
-  if(chunks.size>Math.max(24,(sw/C+2)*(sh/C+2)+6))chunks.delete(chunks.keys().next().value)}};
-let old=null,oldTrees=null;const oldCamps=CAMPS.slice();
-const st=start;start=function(cfg){const two=cfg.size==2;
- CAMPS.splice(0,CAMPS.length,...(two?camps:oldCamps));mapImg=null;
- [XL,XR,YT,WH]=two?[-1380,3780,-1770,2410]:[-460,2860,-240,880];FOUNT[0].x=two?-1050:-290;FOUNT[1].x=two?3450:2690;grid=null;
- if(oldTrees){TREES.splice(0,TREES.length,...oldTrees);oldTrees=null}
- st(cfg);if(!two)return;
- G.u=G.u.filter(u=>u.t!='t');for(const b of G.u)if(b.t=='b')b.x=b.team?1200+RX:1200-RX;
- for(const[dx,dy,hp,dm]of[[-555,-at(555)[1],600,15],[-1400,-at(1400)[1],600,15],[-1250,320,800,25],[-1720,420,800,25]])for(const l of[-1,1])for(const t of[0,1])
-  G.u.push(mk({t:'t',team:t,x:1200+(t?-dx:dx),y:320+l*dy,r:24,hp,mh:hp,dm}))};
-const mm=makeMap;makeMap=function(){if(!(G&&G.size==2))return mm();oldTrees=oldTrees||TREES.slice();return draw()};
-/* обход леса для ботов и мобов: поиск пути по клеткам */
-const S=50,W=104,H=84;
-const cell=(x,y)=>Math.max(0,Math.min(H-1,(y-YT)/S|0))*W+Math.max(0,Math.min(W-1,(x-XL)/S|0));
-const pos=i=>[XL+(i%W+.5)*S,YT+((i/W|0)+.5)*S];
-/* путь держится в 16 шагах от края, чтобы не цепляться за углы */
-const fat=(x,y)=>walk(x,y)&&walk(x+16,y)&&walk(x-16,y)&&walk(x,y+16)&&walk(x,y-16);
-const clear=(x,y,a,b)=>{const L=Math.hypot(a-x,b-y),n=Math.ceil(L/8)||1;for(let i=1;i<=n;i++){const px=x+(a-x)*i/n,py=y+(b-y)*i/n;if(!(L*i/n<40?walk:fat)(px,py))return false}return true};
-/* ближайшая свободная клетка, до которой можно дойти по прямой */
-const near=(x,y)=>{const c=cell(x,y);let best=-1,bd=1e9,any=-1,ad=1e9;
- for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const n=c+j*W+i;if(!grid[n])continue;const p=pos(n),d=Math.hypot(p[0]-x,p[1]-y);
-  if(d<ad){ad=d;any=n}if(d<bd&&clear(x,y,...p)){bd=d;best=n}}
- return best>=0?best:any};
-const way=(x,y,a,b)=>{grid=grid||Array.from({length:W*H},(_,i)=>fat(...pos(i)));
- const from=near(x,y),to=near(a,b);if(from<0||to<0)return null;
- const prev=new Int32Array(W*H).fill(-1),q=[to];prev[to]=to;
- for(let h=0;h<q.length&&prev[from]<0;h++){const c=q[h],p=pos(c);
-  for(const d of[1,-1,W,-W]){const n=c+d;if(!grid[n]||prev[n]>=0)continue;const m=pos(n);if(!walk((p[0]+m[0])/2,(p[1]+m[1])/2))continue;prev[n]=c;q.push(n)}}
- if(prev[from]<0)return null;
- let i=from,best=pos(from);for(let k=0;k<16&&i!=to;k++){i=prev[i];const p=pos(i);if(!clear(x,y,...p)){if(Math.hypot(best[0]-x,best[1]-y)<8)best=p;break}best=p}
- return best};
-const route=(u,x,y)=>{const q=u.wp;if(q&&G.time-q.t<.25&&G.time>=q.t&&Math.hypot(q.x-x,q.y-y)<80&&q.p&&Math.hypot(q.p[0]-u.x,q.p[1]-u.y)>25)return q.p;
- const p=way(u.x,u.y,x,y);u.wp={t:G.time,x,y,p};return p};
-const mv=mvTo;mvTo=function(u,x,y,dt,sp){if(G.size==2&&(u.t=='h'||u.t=='n'||u.t=='m')&&!clear(u.x,u.y,x,y)){const p=route(u,x,y);if(p)[x,y]=p}mv(u,x,y,dt,sp)};
-/* куда идти боту на этой карте: бой, отступление или своя дуга */
-const steer=(u,tg,mx,my)=>{const l=u.slot%2?1:-1,d=u.team?-1:1;let g=null;
- if(u.ret)g=FOUNT[u.team];
- else if(tg&&Math.hypot(tg.x-u.x,tg.y-u.y)<600){
-  /* цель видно и она рядом: боевые манёвры оставляем, только не в стену */
-  if(Math.hypot(tg.x-u.x,tg.y-u.y)<360&&clear(u.x,u.y,tg.x,tg.y)){const n=Math.hypot(mx,my);return n&&!walk(u.x+mx/n*30,u.y+my/n*30)?[0,0]:[mx,my]}
-  g=tg}
- else{const fm=G.u.filter(e=>e.t=='m'&&!e.dead&&e.team==u.team&&e.ln==l);
-  const x=fm.length?(u.team?Math.min(...fm.map(e=>e.x)):Math.max(...fm.map(e=>e.x)))-d*60:1200-d*700;
-  const gx=Math.max(1200-RX+120,Math.min(1200+RX-120,x));g={x:gx,y:laneY(gx,l)}}
- const dist2=Math.hypot(g.x-u.x,g.y-u.y);if(dist2<40)return[0,0];
- let p=[g.x,g.y];if(!clear(u.x,u.y,g.x,g.y))p=route(u,g.x,g.y)||p;
- const n=Math.hypot(p[0]-u.x,p[1]-u.y)||1;return[(p[0]-u.x)/n,(p[1]-u.y)/n]};
-return{walk,lane,wave,blit,steer}})();
-</script>
-<script>
-/* ===== сдаться и выйти из игры ===== */
-(()=>{
-const mk2=(txt,id)=>{const b=document.createElement('button');b.className='sm alt';b.id=id;b.textContent=txt;return b};
-const sur=mk2('','surr'),quit=mk2('⏻ Выход из игры','quit');$('leave').after(sur,quit);
-const humans=t=>G.heroes.filter(h=>h.team==t&&!h.ai);
-/* в команде сдаются только если согласны все живые игроки (боты не голосуют) */
-const vote=h=>{if(!G||G.over||!h)return;G.votes=G.votes||{};const again=G.votes[h.slot];G.votes[h.slot]=1;
- const all=humans(h.team),yes=all.filter(x=>G.votes[x.slot]).length;
- if(yes<all.length){if(!again)hostChat(h,'team','🏳 Предлагаю сдаться ('+yes+' из '+all.length+'). Настройки → Сдаться');return}
- G.sur=h.team;for(const p of NET.peers)if(p.up)sendR({t:'sur',team:h.team},p);G.over=h.team?1:2};
-const om=onMsg;onMsg=function(e,p){let m;try{m=JSON.parse(e.data)}catch(x){}
- if(m&&m.t=='sur'){if(NET.role=='host'&&G&&G.mode=='host')vote(heroOf(p));else if(NET.role=='guest'&&G)G.sur=m.team;return}
- om(e,p)};
-let armS=0,armQ=0;
-sur.onclick=()=>{if(Date.now()>armS){armS=Date.now()+3000;sur.textContent='Точно сдаться? Нажмите ещё раз';return}
- armS=0;if(G.mode=='guest')sendR({t:'sur'});else vote(G.me);$('sback').click()};
-quit.onclick=()=>{if(Date.now()>armQ){armQ=Date.now()+3000;quit.textContent='Точно выйти из игры?';return}
- armQ=0;try{localStorage.removeItem('stihii_rj')}catch(e){}
- closeNet();G=null;for(const x of['set','end','hud','rot','net','menu'])$(x).hidden=true;
- try{AU.ctx&&AU.ctx.suspend()}catch(e){}
- window.close();
- /* браузер не всегда разрешает странице закрыть себя */
- setTimeout(()=>{const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:999;background:#0d1b1e;color:#fff;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;text-align:center;padding:20px';
-  o.textContent='Вы вышли из игры. Теперь вкладку можно закрыть.';const b=mk2('Вернуться в игру','back2');o.append(b);document.body.append(o);
-  b.onclick=()=>{o.remove();$('menu').hidden=false;try{AU.ctx&&AU.ctx.resume()}catch(e){}}},300)};
-setInterval(()=>{sur.hidden=!(G&&G.me&&G.mode&&!G.over);
- if(Date.now()>armS)sur.textContent='🏳 Сдаться';if(Date.now()>armQ)quit.textContent='⏻ Выход из игры'},300);
-})();
-</script>
-<style id="skin">
-/* ===== оформление меню и окон: только цвета и тени, расположение не меняется ===== */
-.ov{background:
- radial-gradient(60% 45% at 0% 0%,#ff7a3d2e,transparent 70%),
- radial-gradient(60% 45% at 100% 0%,#4fb4ff2e,transparent 70%),
- radial-gradient(60% 45% at 0% 100%,#c49a5526,transparent 70%),
- radial-gradient(60% 45% at 100% 100%,#a9e6dc24,transparent 70%),
- repeating-linear-gradient(45deg,#ffffff05 0 2px,transparent 2px 18px),
- linear-gradient(180deg,#10232af5,#0a1216f8)}
-.ov h1{background:linear-gradient(180deg,#fff6cf,#f2d16b 55%,#e08a3c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #0008) drop-shadow(0 0 14px #f2d16b55)}
-.ov h1::after{content:"";display:block;width:150px;height:4px;margin:6px auto 0;border-radius:4px;background:linear-gradient(90deg,#ff7a3d,#4fb4ff,#c49a55,#a9e6dc)}
-.ov h2,.ov h3{color:#f2d16b;text-shadow:0 2px 4px #000a}
-.ov p{color:#b8ccc8}
-.ov .box{box-sizing:border-box;padding:12px;border-radius:16px;background:linear-gradient(180deg,#1d333ae6,#132329e6);border:1px solid #f2d16b44;box-shadow:0 8px 24px #0007,inset 0 1px 0 #ffffff14}
-body:not(.oldbtn) .ov .go,body:not(.oldbtn) .ov .sm{border-radius:12px;background:linear-gradient(180deg,#ffe596,#f2d16b 50%,#d9a83f);color:#221a06;box-shadow:0 4px 0 #8a6420,0 7px 14px #0008,inset 0 1px 0 #fff9;transition:transform .08s,box-shadow .08s,filter .15s}
-body:not(.oldbtn) .ov .go.alt,body:not(.oldbtn) .ov .sm.alt{background:linear-gradient(180deg,#3d5c66,#2a424a 55%,#213439);color:#eef6f2;box-shadow:0 4px 0 #101c20,0 7px 14px #0008,inset 0 1px 0 #ffffff2e;text-shadow:0 1px 2px #000a}
-body:not(.oldbtn) .ov .go:hover,body:not(.oldbtn) .ov .sm:hover{filter:brightness(1.12)}
-body:not(.oldbtn) .ov .go:active,body:not(.oldbtn) .ov .sm:active{transform:translateY(3px);box-shadow:0 1px 0 #101c20,0 3px 6px #0008}
-body:not(.oldbtn) .ov .go:disabled{filter:grayscale(.6)}
-body:not(.oldbtn) .ov #quick{background:linear-gradient(180deg,#ffb37a,#ff8a3d 50%,#e0602a);box-shadow:0 4px 0 #8a3416,0 0 18px #ff8a3d77,inset 0 1px 0 #fff8}
-body:not(.oldbtn) .ov #surr,body:not(.oldbtn) .ov #quit{background:linear-gradient(180deg,#d9617a,#a83a55);color:#fff;box-shadow:0 4px 0 #5c1c2c,0 7px 14px #0008}
-.ov input[type=text],.ov input:not([type]),.ov textarea,.ov select{background:#0c181c;color:#eef6f2;border:1px solid #f2d16b55;border-radius:10px;box-shadow:inset 0 2px 6px #0008}
-.ov input[type=range],.ov input[type=checkbox],.ov input[type=radio]{accent-color:#f2d16b}
-.ov table{border-collapse:collapse}.ov td,.ov th{border-bottom:1px solid #ffffff14;padding:5px 8px}
-/* надпись под названием убрана */
-#menu>h1+p{display:none}
-</style>
-<script>
-/* ===== стиль кнопок и смена языка без потери боя ===== */
-(()=>{
-const en=()=>CFG.lang=='en',box=$('set').querySelector('input[type=range]').closest('.box');
-const apply=()=>document.body.classList.toggle('oldbtn',CFG.btns=='old');
-const row=document.createElement('div');row.className='row';
-for(const[k,ru,e]of[['new','Новые кнопки','New buttons'],['old','Старые кнопки','Old buttons']]){
- const b=document.createElement('button');b.textContent=en()?e:ru;b.dataset.k=k;
- b.onclick=()=>{CFG.btns=k;saveCfg();apply();mark()};row.append(b)}
-const mark=()=>{for(const b of row.children)b.className=(CFG.btns=='old'?'old':'new')==b.dataset.k?'sm':'sm alt'};
-box.prepend(row);mark();apply();
-const note=document.createElement('p');note.hidden=true;box.prepend(note);
-const reload=()=>{try{sessionStorage.setItem('stihii_opt','1')}catch(e){}location.reload()};
-let wait=false;
-window.langSwitch=()=>{const busy=(G&&!G.over)||$('menu').hidden&&NET.role;
- if(!busy){reload();return}
- wait=true;note.hidden=false;note.textContent=en()?'The language will change after the match.':'Язык сменится полностью после боя.'};
-setInterval(()=>{if(wait&&!$('menu').hidden&&(!G||G.over)){wait=false;location.reload()}},500);
-/* после перезагрузки снова открываем настройки, а не просто меню */
-try{if(sessionStorage.getItem('stihii_opt')){sessionStorage.removeItem('stihii_opt');setTimeout(()=>$('opt').click(),50)}}catch(e){}
 })();
 </script>
 </body>
