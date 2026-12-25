@@ -2686,6 +2686,9 @@ function onTrack(p,e){if(!e.track||e.track.kind!='audio')return;
   const t=aTr(p);if(t)t.sender.replaceTrack(p.outDest.stream.getAudioTracks()[0]).catch(()=>{});vcRoute()}
  else{try{const a=new Audio();a.srcObject=new MediaStream([e.track]);a.play().catch(()=>{});p.aud=a}catch(x){}}}
 function vcDrop(prefix){for(const[k,g]of[...VC.gains])if(k.startsWith(prefix)||k.split('>')[1]==prefix.replace('>','')){try{g.disconnect()}catch(e){}VC.gains.delete(k)}}
+const VOL={};
+function vcVol(lis,spk){const q=NET.peers.find(p=>'p'+p.id==lis),set=lis=='h'?VOL:(q&&q.vv)||{};
+ const h=spk=='h'?G&&G.me:G&&G.heroes&&G.heroes.find(x=>'p'+x.peer==spk);return h&&set[h.slot]!=null?set[h.slot]:1}
 function vcRoute(){const ctx=VC.ctx;if(!ctx||NET.role!='host')return;
  const my=G&&G.me?G.me.team:0,spk=[],lis=[{id:'h',out:ctx.destination,team:my}];
  if(VC.src)spk.push({id:'h',node:VC.src,team:my,mode:CH.vc});
@@ -2694,18 +2697,21 @@ function vcRoute(){const ctx=VC.ctx;if(!ctx||NET.role!='host')return;
   if(p.outDest)lis.push({id:id,out:p.outDest,team:tm})}
  for(const sp of spk)for(const l of lis){if(sp.id==l.id)continue;const k=sp.id+'>'+l.id;let g=VC.gains.get(k);
   if(!g){g=ctx.createGain();sp.node.connect(g);g.connect(l.out);VC.gains.set(k,g)}
-  g.gain.value=(sp.mode=='all'||sp.team==l.team)?1:0}}
+  g.gain.value=(sp.mode=='all'||sp.team==l.team)?vcVol(l.id,sp.id):0}}
 function vcPeerGone(p){if(!p)return;const id='p'+p.id;for(const[k,g]of[...VC.gains])if(k.startsWith(id+'>')||k.endsWith('>'+id)){try{g.disconnect()}catch(e){}VC.gains.delete(k)}}
 function vcUi(){$('vcb').classList.toggle('on',!!VC.on);$('vch').textContent=CH.vc=='all'?'Все':'Команда'}
 async function vcToggle(){
+ if(VC.busy){VC.cancel=1;return}
  if(VC.on){vcOff();return}
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){chatNote('Микрофон недоступен в этом браузере. Откройте файл в Chrome.');return}
+ VC.busy=1;VC.cancel=0;
  try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  VC.busy=0;if(VC.cancel){st.getTracks().forEach(t=>t.stop());vcUi();return}
   VC.stream=st;VC.on=1;const tr=st.getAudioTracks()[0];
   if(NET.role=='host'){const ctx=vcCtx();if(ctx){VC.src=ctx.createMediaStreamSource(st);vcRoute()}}
   else if(NET.host){const t=aTr(NET.host);if(t)await t.sender.replaceTrack(tr);sendR({t:'vm',m:CH.vc})}
-  vcUi()}catch(e){chatNote('Нет доступа к микрофону. Разрешите его в настройках браузера.')}}
-function vcOff(){if(!VC.on&&!VC.stream){vcUi();return}VC.on=0;try{VC.stream&&VC.stream.getTracks().forEach(t=>t.stop())}catch(e){}VC.stream=null;
+  vcUi()}catch(e){VC.busy=0;chatNote('Нет доступа к микрофону. Разрешите его в настройках браузера.')}}
+function vcOff(){if(VC.busy)VC.cancel=1;if(!VC.on&&!VC.stream){vcUi();return}VC.on=0;try{VC.stream&&VC.stream.getTracks().forEach(t=>t.stop())}catch(e){}VC.stream=null;
  if(NET.role=='host'){for(const[k,g]of[...VC.gains])if(k.startsWith('h>')){try{g.disconnect()}catch(e){}VC.gains.delete(k)}VC.src=null}
  else if(NET.host){const t=aTr(NET.host);if(t)t.sender.replaceTrack(null).catch(()=>{})}
  vcUi()}
@@ -3083,7 +3089,7 @@ addEventListener('keydown',e=>{
  if(e.repeat||!playing()||/INPUT|TEXTAREA/.test(e.target.tagName))return;
  const B=CFG.binds;
  if(e.code==B.chat){if(G.mode){e.preventDefault();keys={};$('cbar').hidden=false;setTimeout(()=>$('cin').focus(),0)}return}
- if(e.code==B.voice){if(G.mode)vcToggle();return}
+ if(e.code==B.voice){if(G.mode&&!e.repeat)vcToggle();return}
  const i=['s1','s2','s3','s4'].findIndex(k=>B[k]==e.code);if(i<0)return;
  if(G.me.lv<UNL[i]){play('deny');return}
  drop();sel1=i;update()},true);
@@ -3115,7 +3121,7 @@ const open0=openSet;openSet=function(f){open0(f);hide()};
 </script>
 <script>
 /* ---------- проверка версии: при каждом обновлении игры увеличивайте GAME_VER ---------- */
-const GAME_VER=18;
+const GAME_VER=20;
 (()=>{
 if(!/^https?:/.test(location.protocol))return;
 let bar=null;
@@ -3768,6 +3774,33 @@ setInterval(()=>{const now=Date.now();tick++;
 const back=mkEl('button',$('go').parentNode,'↩ Вернуться в матч');back.className='go';back.hidden=!load();
 back.onclick=()=>{const d=load();if(d){seen=Date.now();rejoin(d)}};
 $('leave').addEventListener('click',()=>save());
+})();
+</script>
+<script>
+/* ===== громкость голоса каждого игрока ===== */
+(()=>{
+const el=(tag,p,txt,css)=>{const e=document.createElement(tag);if(txt)e.textContent=txt;if(css)e.style.cssText=css;p.appendChild(e);return e};
+const wrap=el('div',$('hud'),'','pointer-events:auto;position:fixed;z-index:7;right:8px;top:36%;display:none;flex-direction:column;align-items:flex-end;gap:4px');
+const btn=el('button',wrap,'🔊','width:40px;height:40px;padding:0;font-size:18px');btn.className='sm alt';
+const box=el('div',wrap,'','display:none;background:#000c;color:#fff;border-radius:8px;padding:6px;font-size:12px');
+let key='';
+function render(){
+ const list=G.u.filter(u=>u.t=='h'&&u!==G.me&&u.slot!=null&&(G.mode!='host'||u.peer));
+ key=list.map(h=>h.slot).join()+G.mode;box.textContent='';
+ if(!list.length)el('div',box,'Нет других игроков');
+ for(const h of list){const row=el('div',box,'','display:flex;align-items:center;gap:6px;margin:3px 0');
+  el('span',row,EL[h.el].n+(h.team==G.me.team?' (союзник)':' (враг)'),'flex:1;min-width:110px');
+  let val;const show=()=>val.textContent=Math.round((VOL[h.slot]??1)*100)+'%';
+  const step=d=>{VOL[h.slot]=Math.max(0,Math.min(2,(VOL[h.slot]??1)+d));show();
+   if(G.mode=='guest')sendR({t:'vl',s:h.slot,v:VOL[h.slot]});else vcRoute()};
+  const add=(t,d)=>{const b=el('button',row,t,'width:32px;height:32px;padding:0;font-size:18px');b.className='sm';b.onclick=()=>step(d)};
+  add('−',-.25);val=el('span',row,'','width:40px;text-align:center');add('+',.25);show()}}
+btn.onclick=()=>{const open=box.style.display=='none';box.style.display=open?'block':'none';if(open)render()};
+const om=onMsg;onMsg=function(e,p){let m;try{m=JSON.parse(e.data)}catch(x){}
+ if(m&&m.t=='vl'&&NET.role=='host'){(p.vv=p.vv||{})[m.s]=Math.max(0,Math.min(2,+m.v||0));vcRoute()}
+ om(e,p)};
+/* новый бой начинается с обычной громкости */
+const st=start;start=function(c){for(const k in VOL)delete VOL[k];box.style.display='none';st(c)};
 })();
 </script>
 </body>
