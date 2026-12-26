@@ -3149,7 +3149,7 @@ const open0=openSet;openSet=function(f){open0(f);hide()};
 </script>
 <script>
 /* ---------- проверка версии: при каждом обновлении игры увеличивайте GAME_VER ---------- */
-const GAME_VER=19;
+const GAME_VER=20;
 (()=>{
 if(!/^https?:/.test(location.protocol))return;
 let bar=null;
@@ -3448,7 +3448,14 @@ function decor(s){const box=node('div','',null);s.insertBefore(box,s.lastChild);
 function profile(){setTimeout(()=>{const s=document.querySelector('#pnick')?.closest('.sheet');if(!s||!window.gBtns)return;const g=document.createElement('div');g.append(...window.gBtns);s.insertBefore(g,s.lastChild);window.gSync&&window.gSync();decor(s)});const rows=Object.keys(HERO).map(k=>{const lv=Math.min(50,1+Math.floor((P.m[k]||0)/100)),r=RANKS.find(r=>lv>=r[0]);return`<tr><td>${HERO[k][EN()?1:0]}</td><td style="color:${r[3]}">◆ ${r[EN()?2:1]} ${T('мастерство','mastery')}</td><td>${T('ур.','lvl')} ${lv}</td></tr>`}).join('');
  const d=sheet(`<h2>${T('Профиль','Profile')}</h2><div><input id="pnick" maxlength="16"></div><div>${Object.keys(HERO).map(k=>`<img data-a="${k}" src="${pic(k)}" class="${P.ava==k?'on':''}">`).join(' ')}</div>
  <div>${T('Матчей','Matches')}: ${P.games} · ${T('Побед','Wins')}: ${P.wins} (${P.games?Math.round(P.wins/P.games*100):0}%) · ${T('Убийств команды','Team kills')}: ${P.kills}</div><table>${rows}</table>`);
- const n=d.querySelector('#pnick');n.value=P.nick;n.oninput=()=>{P.nick=n.value;save()};
+ const n=d.querySelector('#pnick');n.value=P.nick;
+ /* ник меняется только кнопкой: проверяет сервер (nick.sql) */
+ const ok=document.createElement('button'),msg=document.createElement('div');ok.textContent=T('Сохранить ник','Save nickname');n.parentNode.append(ok,msg);
+ ok.onclick=async()=>{ok.disabled=true;msg.style.color='';msg.textContent=T('Проверяем…','Checking…');
+  try{if(!window.changeNick)throw new Error(T('Нет связи с сервером','No server connection'));
+   n.value=P.nick=await window.changeNick(n.value);save();msg.style.color='#3ddc84';msg.textContent=T('Ник сохранён','Nickname saved');n.dispatchEvent(new Event('input'))}
+  catch(e){msg.style.color='#ff6b6b';msg.textContent=e.message}
+  ok.disabled=false};
  d.querySelectorAll('img').forEach(i=>i.onclick=()=>{P.ava=i.dataset.a;save();d.querySelectorAll('img').forEach(x=>x.className=x==i?'on':'')})}
 const pb=document.createElement('button');pb.id='prof';pb.textContent=T('👤 Профиль','👤 Profile');$('onl').after(pb);
 /* запись матча: раз в полсекунды */
@@ -3507,7 +3514,7 @@ const adoptNick=n=>window.setNick&&window.setNick(n);
 async function push(){const s=await auth(),P=local(),nick=(P.nick||'').trim().slice(0,16)||'Игрок',ava=P.ava||'fire';
  if(ready!=s.id){await api('players?on_conflict=id',{method:'POST',body:{id:s.id,nick,ava},prefer:'resolution=ignore-duplicates'});ready=s.id}
  const room=pending?pending.q:NET.role=='host'&&NET.room&&!$('net').hidden&&!$('lob').hidden?NET.room:null;
- const saved=await api('players?id=eq.'+s.id,{method:'PATCH',prefer:'return=representation',body:{nick,ava,games:P.games||0,wins:P.wins||0,kills:P.kills||0,mastery:P.m||{},room,inv:pending?pending.inv:room?NET.inv||null:reply||null,seen:new Date().toISOString()}});
+ const saved=await api('players?id=eq.'+s.id,{method:'PATCH',prefer:'return=representation',body:{ava,games:P.games||0,wins:P.wins||0,kills:P.kills||0,mastery:P.m||{},room,inv:pending?pending.inv:room?NET.inv||null:reply||null,seen:new Date().toISOString()}});
  /* сервер мог изменить занятый ник: забираем его, если игрок сейчас не редактирует профиль */
  const got=saved&&saved[0]&&saved[0].nick;
  if(got&&got!==nick&&!document.querySelector('#pnick')&&((local().nick||'').trim().slice(0,16)||'Игрок')===nick){adoptNick(got)}}
@@ -3541,6 +3548,7 @@ function isG(){try{return JSON.parse(atob(ses.tok.split('.')[1].replace(/-/g,'+'
  window.gSync=()=>{const g=isG();state.textContent=g?'Вы вошли через Google':'Вы играете как гость';for(const b of window.gBtns)if(b!==state)b.hidden=b===out?!g:g}}
 /* администратор и баны: все проверки делает база (admin.sql) */
 let admin=false,told=false;
+window.changeNick=async n=>{await push();return rpc('set_nick',{n})};
 const rpc=(f,a={})=>api('rpc/'+f,{method:'POST',body:a});
 const active=b=>!!b&&(!b.until||Date.parse(b.until)>Date.now());
 const until=b=>b.until?'до '+new Date(b.until).toLocaleString('ru-RU'):'навсегда';
