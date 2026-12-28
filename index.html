@@ -3191,7 +3191,7 @@ const open0=openSet;openSet=function(f){open0(f);hide()};
 </script>
 <script>
 /* ---------- проверка версии: при каждом обновлении игры увеличивайте GAME_VER ---------- */
-const GAME_VER=59;
+const GAME_VER=61;
 (()=>{
 if(!/^https?:/.test(location.protocol))return;
 let bar=null;
@@ -3328,8 +3328,9 @@ addEventListener('pointercancel',()=>{window.aim=null});
 /* ---------- боты: покупают предметы, пьют зелья и фармят лесных мобов ---------- */
 (()=>{
 const PRICE={blue:170,yellow:240,green:250,hat:300,red:320};
-const PLAN={fire:['blue','yellow','green','red','boots','hat','specs'],water:['blue','green','yellow','red','specs','boots','hat'],earth:['green','blue','yellow','red','hat','axe','boots'],air:['yellow','blue','green','red','glove','boots','axe']};
-const owns=(u,k)=>u.bag.some(x=>x==k||(x&&window.ITEMS[x]&&ITEMS[x].r&&ITEMS[x].r.includes(k)));
+/* '+blue' значит: купить ещё одну сферу маны как деталь колокольчика */
+const PLAN={fire:['blue','yellow','green','red','boots','cloak','hat','eye'],water:['blue','green','yellow','red','cloak','specs','+blue','boots','hat','eye'],earth:['green','blue','yellow','red','hat','cloak','specs','+blue','boots','eye'],air:['yellow','blue','green','red','glove','boots','cloak','eye']};
+const owns=(u,k)=>k[0]=='+'?u.bag.includes(k.slice(1))||u.bag.includes('bell'):u.bag.some(x=>x==k||(x&&window.ITEMS[x]&&ITEMS[x].r&&ITEMS[x].r.includes(k)));
 const has=(u,k)=>u.bag.includes(k)||(k!='hat'&&u.bag.includes('quad'));
 const buy=(u,k)=>shopMsg(u,{op:'buy',k});
 const use=(u,k)=>{const i=u.bag.indexOf(k);if(i>=0&&i<6)shopMsg(u,{op:'use',i})};
@@ -3343,13 +3344,21 @@ function walk(u,dt,x,y){
 window.botCore=ai;window.botWalk=walk;
 const ai0=ai,think=function(u,dt){
  if(!u.bag)return ai0(u,dt);
- const next=PLAN[u.el].find(k=>!owns(u,k)),F=FOUNT[u.team];
- if(u.hp<u.mh*PERS[u.el].heal)use(u,'heal');if(u.mana<u.mm*.3)use(u,'mana');
- if(dist(u,F)<FR){if(next&&u.coins>=PRICE[next])buy(u,next);else if(u.coins>=(next?PRICE[next]+50:50)&&!u.bag.includes('heal'))buy(u,'heal')}
+ const want=PLAN[u.el].find(k=>!owns(u,k)),next=want&&want.replace('+',''),F=FOUNT[u.team];
+ if(u.hp<u.mh*PERS[u.el].heal)use(u,'heal');if(u.mana<u.mm*.3)use(u,'mana');if(u.hp<u.mh*.55&&u.mana<u.mm*.8)use(u,'cake');
+ /* активные предметы по ситуации */
+ {const hp=u.hp/u.mh,en=G.u.filter(e=>!e.dead&&e.team!=u.team&&e.t!='b'&&e.t!='t'),near=r=>en.filter(e=>dist(u,e)<r),
+  foe=near(600).filter(e=>e.t=='h'&&!(e.hid>0&&!(e.seen>0))).sort((a,b)=>dist(u,a)-dist(u,b))[0];
+  if(en.some(e=>e.hid>0&&!(e.seen>0)&&dist(u,e)<200))use(u,'eye');
+  if(hp>.25&&(near(140).some(e=>e.t=='h')||near(150).length>=4))use(u,'bell');
+  if(foe&&((hp<.35&&dist(u,foe)<400)||(hp>.6&&foe.hp<foe.mh*.4&&dist(u,foe)>300)))use(u,'cloak');
+  /* раненый и невидимый уходит и не атакует, чтобы не раскрыться */
+  if(u.hid>0&&hp<.5)return walk(u,dt,F.x,F.y)}
+ if(dist(u,F)<FR){if(next&&u.coins>=ITEMS[next].p)buy(u,next);else if(u.coins>=(next?ITEMS[next].p+50:50)&&!u.bag.includes('heal'))buy(u,'heal')}
  const danger=G.u.some(e=>!e.dead&&e.team!=u.team&&(e.t=='h'&&dist(u,e)<550||e.t=='m'&&dist(u,e)<300||e.t=='t'&&dist(u,e)<420));
  if(danger||u.ret)return ai0(u,dt);
  /* накопил на предмет - идёт в магазин (не чаще раза в 50 с) */
- if(next&&u.coins>=PRICE[next]&&G.time>(u.trip||0)){if(dist(u,F)>FR*.7)return walk(u,dt,F.x,F.y);u.trip=G.time+50}
+ if(next&&u.coins>=ITEMS[next].p&&G.time>(u.trip||0)){if(dist(u,F)>FR*.7)return walk(u,dt,F.x,F.y);u.trip=G.time+50}
  /* здоров и рядом есть лесные мобы - идёт за опытом */
  /* фармит не дольше 20 с, потом 40 с идёт на линию */
  if(u.farm&&G.time>u.farmEnd){u.farm=false;u.noFarm=G.time+40}
