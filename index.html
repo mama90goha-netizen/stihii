@@ -1323,7 +1323,7 @@ function beamHit(u,ang,ab){
   const d=Math.max(0,t-Math.sqrt(Math.max(0,rr*rr-px*px)));if(d>ab.range)continue;
   if(!best||d<best.d)best={e,d}}
  return best}
-function endBeam(u,bi,ab){u.chan=null;u.cds[bi]=ab.cd;SND('beam_off',u.x,u.y)}
+function endBeam(u,bi,ab){u.chan=null;u.cds[bi]=ab.cd/(bi==0&&u.ib?Math.max(.5,1+(u.ib.atks||0)/100):1);SND('beam_off',u.x,u.y)}
 function chanUpd(u,dt){
  const bi=EL[u.el].ab.findIndex(a=>a.k=='b');if(bi<0)return;
  const ab=radAb(u,EL[u.el].ab[bi]),bin=u.bin||{on:0,ang:0};
@@ -3191,7 +3191,7 @@ const open0=openSet;openSet=function(f){open0(f);hide()};
 </script>
 <script>
 /* ---------- проверка версии: при каждом обновлении игры увеличивайте GAME_VER ---------- */
-const GAME_VER=61;
+const GAME_VER=64;
 (()=>{
 if(!/^https?:/.test(location.protocol))return;
 let bar=null;
@@ -3546,10 +3546,27 @@ function decor(s){const box=node('div','',null);s.insertBefore(box,s.lastChild);
  heroes.forEach(h=>h.addEventListener('click',()=>set(0)));
  const mine=LV.slice(1).map((l,k)=>{const w=node('span','display:inline-block;margin:4px;font-size:11px;vertical-align:top',heroes[0].parentNode),img=node('img','',w);img.src=ico(k+1);const open=l<=max();
   node('div','',w,open?'':T('ур. ','lvl ')+l);if(open)img.onclick=()=>{set(k+1);draw()};else img.style.opacity=.35;return img});
- const draw=()=>{box.textContent='';node('h3','',box,T('Оформление профиля','Profile style'));banner({nick:P.nick,ava:P.ava,mastery:P.m},box);
-  const c=cos(P.m),top=best(P.m);heroes.forEach(h=>h.className=!c.i&&h.dataset.a==P.ava?'on':'');mine.forEach((m,k)=>m.className=c.i==k+1?'on':'');for(const[key,name]of[['f',T('Рамка','Frame')],['b',T('Фон','Background')]]){node('div','margin-top:8px',box,name);const row=node('div','',box);
-   LV.forEach((l,i)=>{const b=node('button','',row,l>top?'🔒 '+l:'●');if(key=='f'){b.style.color=l>top?'#fff':RK(i)[3];if(rainbowAt(i)&&l<=top){b.style.background='linear-gradient(90deg,'+RBW+')';b.style.color='#fff'}}if(key=='b'&&l<=top)b.style.background=bgOf(i);
-    b.disabled=l>top;if(l>top){b.style.opacity=.4;b.title=T('с ур. ','lvl ')+l}if(c[key]==i)b.style.outline='2px solid #f2d06b';b.onclick=e=>{e.stopPropagation();P.m._cos={...c,[key]:i};save();draw()}})}};
+ /* выбор вынесен в отдельные окна: картинка, фон и рамки */
+ heroes[0].parentNode.style.display='none';s.insertBefore(box,s.children[1]||null);
+ const picker=(title,fill)=>{const o=node('div','position:fixed;inset:0;z-index:99999;background:#000c;display:flex;align-items:center;justify-content:center;padding:14px',document.body),
+   w=node('div','box-sizing:border-box;width:100%;max-width:460px;max-height:100%;overflow:auto;background:#152a31;color:#eef6f2;border:1px solid #f2d06b88;border-radius:16px;padding:14px;text-align:center',o),close=()=>{o.remove();draw()};
+  node('div','font-weight:800;font-size:18px;margin-bottom:10px',w,title);const grid=node('div','display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:10px',w);
+  const item=(on,lock,pick)=>{const q=node('button','height:68px;border-radius:14px;border:3px solid '+(on?'#f2d06b':'transparent')+';background:#23404a;color:#fff;font-weight:700;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center',grid);
+   q.disabled=!!lock;if(lock){q.style.opacity=.45}q.onclick=e=>{e.stopPropagation();pick();close()};return q};
+  fill(item);const x=node('button','margin-top:12px;padding:10px 26px;border-radius:12px;border:0;background:#f2d06b;color:#221a06;font-weight:800',w,T('Закрыть','Close'));x.onclick=close;o.onclick=e=>{e.stopPropagation();if(e.target===o)close()}};
+ const avatars=()=>picker(T('Картинка профиля','Profile picture'),item=>{const c=cos(P.m),top=max();
+  heroes.forEach(h=>{const q=item(!c.i&&h.dataset.a==P.ava,0,()=>h.click()),im=node('img','width:52px;height:52px;border-radius:50%',q);im.src=h.src});
+  mine.forEach((m,k)=>{const l=LV[k+1],lock=l>top,q=item(c.i==k+1,lock,()=>set(k+1)),im=node('img','width:'+(lock?40:52)+'px;height:'+(lock?40:52)+'px;border-radius:50%',q);im.src=m.src;if(lock)node('div','font-size:11px',q,T('ур. ','lvl ')+l)})});
+ const styles=(key,title)=>picker(title,item=>{const c=cos(P.m),top=best(P.m);LV.forEach((l,i)=>{const lock=l>top,q=item(c[key]==i,lock,()=>{P.m._cos={...cos(P.m),[key]:i};save()});
+   if(lock){q.textContent='🔒 '+l;return}
+   if(key=='b')q.style.background=bgOf(i);
+   else{const ring=node('div','width:40px;height:40px;border-radius:50%;box-sizing:border-box;border:6px solid '+RK(i)[3],q);if(rainbowAt(i)){ring.style.border='0';ring.style.background='conic-gradient('+RBW+',#ff5b5b)'}}
+   node('div','font-size:11px',q,T('ур. ','lvl ')+l)})});
+ const draw=()=>{box.textContent='';node('h3','',box,T('Оформление профиля','Profile style'));
+  const view=node('div','cursor:pointer',box);banner({nick:P.nick,ava:P.ava,mastery:P.m},view);
+  view.onclick=e=>{e.stopPropagation();e.target.closest('img,canvas')?avatars():styles('b',T('Фон профиля','Background'))};
+  node('div','font-size:12px;opacity:.7;margin:4px 0',box,T('Нажмите на картинку или на фон, чтобы изменить','Tap the picture or the background to change it'));
+  const fr=node('button','',box,T('🖼 Рамки','🖼 Frames'));fr.className='sm alt';fr.onclick=e=>{e.stopPropagation();styles('f',T('Рамки','Frames'))}};
  draw();s.addEventListener('click',draw);s.querySelector('#pnick').addEventListener('input',draw)}
 function profile(){setTimeout(()=>{const s=document.querySelector('#pnick')?.closest('.sheet');if(!s||!window.gBtns)return;const g=document.createElement('div');g.append(...window.gBtns);s.insertBefore(g,s.lastChild);window.gSync&&window.gSync();decor(s)});const rows=Object.keys(HERO).map(k=>{const lv=Math.min(50,1+Math.floor((P.m[k]||0)/100)),r=RANKS.find(r=>lv>=r[0]);return`<tr><td>${HERO[k][EN()?1:0]}</td><td style="color:${r[3]}"><span class="${r[0]==50?'rainbow':''}">◆ ${r[EN()?2:1]} ${T('мастерство','mastery')}</span></td><td>${T('ур.','lvl')} ${lv}</td></tr>`}).join('');
  const d=sheet(`<h2>${T('Профиль','Profile')}</h2><div><input id="pnick" maxlength="16"></div><div>${Object.keys(HERO).map(k=>`<img data-a="${k}" src="${pic(k)}" class="${P.ava==k?'on':''}">`).join(' ')}</div>
@@ -4535,7 +4552,7 @@ Object.assign(ITEMS,{
  eye:{n:'Око всевидения',p:200,cd:35,mc:30,d:'Активное: 5 с раскрывает невидимых врагов в радиусе 200. 30 маны, перезарядка 35 с.',use:m=>{m.sight=5;FX({k:'it',i:'eye',id:m.id,x:m.x,y:m.y,t:.4,m:.4})}},
  bell:{n:'Ледяной колокольчик',p:1410,craft:1,r:['cloak','blue','specs'],cd:75,mc:55,d:'Активное: 3 удара в радиусе 150 за 3 с: замедление 50%, 25 урона замедленным, оглушение 2,5 с. 55 маны, перезарядка 75 с.',use:m=>{m.hid=0;m.bslf=3;(G.bells=G.bells||[]).push({u:m,t:0,n:0})}},
  cake:{n:'Кусок торта',p:0,drop:1,d:'Добыча с босса. Мгновенно +100 ХП и +110 маны. Исчезает после использования.',use:m=>{m.hp=Math.min(m.mh,m.hp+100);m.mana=Math.min(m.mm,m.mana+110);FX({k:'it',i:'cake',id:m.id,x:m.x,y:m.y,t:.4,m:.4})}},
- eaxe:{n:'Топор ока',p:770,craft:1,r:['eye','red','axe'],d:'Пассивное: +22% урона, −10% скорости атаки (только первая способность).',b:{dmg:22,atks:-10}}});
+ eaxe:{n:'Топор ока',p:770,craft:1,r:['eye','red','axe'],d:'Пассивное: +25% урона, −10% скорости атаки (только первая способность).',b:{dmg:25,atks:-10}}});
 for(const k of Object.keys(ITEMS).sort((a,b)=>ITEMS[a].p-ITEMS[b].p)){const v=ITEMS[k];delete ITEMS[k];ITEMS[k]=v}
 for(const k in ic){IMGS[k]=ic[k];PICS[k]=new Image();PICS[k].src=ic[k]}
 const h0=hurt;hurt=function(u,d,bs,src){if(src&&src.ib&&(u.t=='m'||u.t=='n'))d=(d+(src.ib.fd||0))*(1+(src.ib.fdp||0)/100);h0(u,d,bs,src)};
