@@ -3191,7 +3191,7 @@ const open0=openSet;openSet=function(f){open0(f);hide()};
 </script>
 <script>
 /* ---------- проверка версии: при каждом обновлении игры увеличивайте GAME_VER ---------- */
-const GAME_VER=58;
+const GAME_VER=59;
 (()=>{
 if(!/^https?:/.test(location.protocol))return;
 let bar=null;
@@ -3329,7 +3329,7 @@ addEventListener('pointercancel',()=>{window.aim=null});
 (()=>{
 const PRICE={blue:170,yellow:240,green:250,hat:300,red:320};
 const PLAN={fire:['blue','yellow','green','red','boots','hat','specs'],water:['blue','green','yellow','red','specs','boots','hat'],earth:['green','blue','yellow','red','hat','axe','boots'],air:['yellow','blue','green','red','glove','boots','axe']};
-const owns=(u,k)=>u.bag.some(x=>x==k||(x&&I[x].r&&I[x].r.includes(k)));
+const owns=(u,k)=>u.bag.some(x=>x==k||(x&&window.ITEMS[x]&&ITEMS[x].r&&ITEMS[x].r.includes(k)));
 const has=(u,k)=>u.bag.includes(k)||(k!='hat'&&u.bag.includes('quad'));
 const buy=(u,k)=>shopMsg(u,{op:'buy',k});
 const use=(u,k)=>{const i=u.bag.indexOf(k);if(i>=0&&i<6)shopMsg(u,{op:'use',i})};
