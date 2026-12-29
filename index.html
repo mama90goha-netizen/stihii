@@ -3191,7 +3191,7 @@ const open0=openSet;openSet=function(f){open0(f);hide()};
 </script>
 <script>
 /* ---------- проверка версии: при каждом обновлении игры увеличивайте GAME_VER ---------- */
-const GAME_VER=64;
+const GAME_VER=72;
 (()=>{
 if(!/^https?:/.test(location.protocol))return;
 let bar=null;
@@ -3433,8 +3433,13 @@ for(const x of [["Выберите стихию, пройдите вместе �
 D.unshift(['Онлайн игра','Online match']);
 D.unshift(['Громкость выстрелов и атак','Shots and attacks volume'],['Громкость нажатия кнопок','Button click volume']);
 D.unshift(['Локальная сеть','Local network']);
+D.unshift(['Невидимость снята','Invisibility broken']);
+D.unshift(['Огонь · мощный урон','Fire · heavy damage'],['Вода · лечение и контроль','Water · healing and control'],['Камень · защита и сила','Stone · defense and power'],['Воздух · скорость','Air · speed']);
+D.unshift(['Не удалось подключиться. Матч уже закончился, код неверный или сеть не пропускает прямое соединение.',"Couldn't connect. The match is over, the code is wrong, or the network blocks a direct connection."],['Трансляция прервалась: игрок вышел из матча или пропала связь.','The broadcast stopped: the player left the match or the connection was lost.'],['Все места для зрителей заняты.','All spectator places are taken.'],['Не удалось подключиться к матчу.',"Couldn't connect to the match."],['Подключаемся к матчу…','Connecting to the match…'],['Кто может смотреть мои матчи','Who can watch my matches'],['Все, у кого есть код, и друзья','Anyone with the code, and friends'],['Только друзья','Friends only'],['Никто','Nobody'],['⚔️ сейчас в бою','⚔️ in a match now'],['Друг сейчас не в бою или запретил просмотр.',"Your friend isn't in a match or doesn't allow watching."],['Друг сейчас не в сети.','Your friend is offline.'],['Нет связи с сервером.','No server connection.'],['Этот матч закрыт: смотреть его могут только друзья игроков или просмотр запрещён.',"This match is closed: only the players' friends can watch it, or watching is turned off."],['👁 Смотреть по коду','👁 Watch by code'],['👁 Смотреть матч','👁 Watch match'],['Победила команда игрока',"The player's team won"],['Команда игрока проиграла',"The player's team lost"],['Вы смотрели матч.','You were watching the match.'],['Код для зрителей','Spectator code'],['зрителей','spectators'],['✕ Выйти','✕ Exit'],['· команда','· team'],['· игрок','· player']);
 const cache=new Map();
-const EX=new Map(`Все|All
+const EX=new Map(`Профиль|Profile
+Обучение|Tutorial
+Все|All
 нет|none
 мс|ms
 с|s
@@ -3501,6 +3506,8 @@ let P={nick:'Игрок',ava:'fire',games:0,wins:0,kills:0,m:{}};
 try{Object.assign(P,JSON.parse(localStorage.getItem('arenaProfile'))||{})}catch(e){}
 const save=()=>{try{localStorage.setItem('arenaProfile',JSON.stringify(P))}catch(e){};window.cloudSave&&cloudSave()};
 window.setNick=n=>{P.nick=n;save()};
+/* прогресс пришёл с сервера (другое устройство): обновляем и память, и хранилище */
+window.mergeProfile=v=>{Object.assign(P,v);try{localStorage.setItem('arenaProfile',JSON.stringify(P))}catch(e){}};
 const EN=()=>CFG.lang=='en',T=(r,e)=>EN()?e:r;
 const RANKS=[[50,'Радужное','Rainbow','#ff7ad9'],[45,'Алмазное','Diamond','#9be8ff'],[40,'Изумрудное','Emerald','#3ddc84'],[35,'Лазуритовое','Lapis','#4a6cff'],[30,'Обсидиановое','Obsidian','#9b6cff'],[25,'Рубиновое','Ruby','#ff4d6d'],[20,'Золотое','Gold','#f2d06b'],[15,'Железное','Iron','#c9ced6'],[10,'Медное','Copper','#d9874a'],[5,'Каменное','Stone','#9a9a92'],[1,'Деревянное','Wood','#a9764a']];
 const HERO={fire:['Эд','Ed','drawFireMage'],water:['Лизи','Lizzy','drawWaterMage'],earth:['Фрэнк','Frank','drawEarthMage'],air:['Бриз','Breeze','drawAirNinja']};
@@ -3587,22 +3594,39 @@ let rec=null,last=null;
 function track(h,s){const bag=(h.bag||[]).filter(x=>x),c=h.coins||0;if(c>s.c)s.sum+=c-s.c;
  const old=s.bag.slice();for(const k of bag){const i=old.indexOf(k);if(i>=0)old.splice(i,1);else if(c<s.c||k=='quad')s.buy.push([G.time,k])}s.c=c;s.bag=bag}
 setInterval(()=>{
- if(!G||!G.me){rec=null;return}
+ if(!G||!G.me||G.watch){rec=null;return}
  const foe=G.u.find(u=>u.t=='h'&&u.team!=G.me.team);
  if(!rec||rec.g!==G){rec={g:G,a:{c:0,sum:0,bag:[],buy:[]},b:{c:0,sum:0,bag:[],buy:[]},m:[[0,0]],done:0};$('mstat')?.remove()}
  if(rec.done)return;track(G.me,rec.a);if(foe)track(foe,rec.b);
  const n=Math.floor(G.time/60);while(rec.m.length<=n)rec.m.push([rec.a.sum,rec.b.sum]);
- if(G.over||!$('end').hidden){rec.done=1;const G_over=G.over,G_team=G.me.team,mx=G.size==2&&G.mode?4:1,early=G.sur!=null&&G.time<180;rec.m.push([rec.a.sum,rec.b.sum]);rec.t=G.time;last=rec;
+ if(G.over||!$('end').hidden){rec.done=1;const G_over=G.over,G_team=G.me.team,mx=G.size==2&&G.mode?4:1,early=G.sur!=null&&G.time<180;rec.m.push([rec.a.sum,rec.b.sum]);rec.t=G.time;last=rec;rec.team=G.me.team;rec.two=G.size==2;
+  rec.h=G.u.filter(u=>u.t=='h').map(h=>({team:h.team,kl:h.kl|0,deaths:h.deaths|0,dmgH:h.dmgH||0,dmgB:h.dmgB||0,lv:h.lv||1}));
   const k=G.kills[G.me.team]||0,win=(G.kills&&$('end').textContent.match(/Победа|Victory/))?1:0,el=G.me.el;
   setTimeout(()=>{if(early)return;const w=(G_over==1||G_over==2)&&(G_over==1?0:1)==G_team?1:0;P.games++;P.wins+=w;P.kills+=k;P.m[el]=(P.m[el]||0)+(w?100:50)*mx;save()},300);
   const b=document.createElement('button');b.id='mstat';b.textContent=T('📈 Статистика матча','📈 Match stats');b.onclick=stats;$('end').append(b)}
 },500);
-function stats(){const R=last,m=R.m,top=Math.max(10,...m.flat()),line=(j,c)=>`<polyline fill="none" stroke="${c}" stroke-width="3" points="${m.map((v,i)=>(i/(m.length-1)*300+5)+','+(125-v[j]/top*120)).join(' ')}"/>`;
- const names=(s,i)=>s.buy.filter(x=>x[0]>=i*60&&x[0]<(i+1)*60).map(x=>NM[x[1]][EN()?1:0]).join(', ')||'—';
- let rows='';for(let i=0;i<m.length-1;i++){const [a,b]=m[i+1],d=a-b;rows+=`<tr><td>${i+1}</td><td>${a-m[i][0]} 🪙<br><small>${names(R.a,i)}</small></td><td>${b-m[i][1]} 🪙<br><small>${names(R.b,i)}</small></td><td style="color:${d<0?'#ff6b6b':'#5fd68a'}">${d>0?'+':''}${d}</td></tr>`}
- sheet(`<h2>${T('Статистика матча','Match stats')}</h2><div><b style="color:#5fd68a">● ${T('Вы','You')}: ${R.a.sum}</b> &nbsp; <b style="color:#ff6b6b">● ${T('Враг','Enemy')}: ${R.b.sum}</b></div>
- <svg viewBox="0 0 310 140" style="width:100%">${line(0,'#5fd68a')}${line(1,'#ff6b6b')}<text x="5" y="138" fill="#999" font-size="9">0</text><text x="305" y="138" fill="#999" font-size="9" text-anchor="end">${Math.ceil(R.t/60)} ${T('мин','min')}</text></svg>
- <table><tr><th>${T('Мин','Min')}</th><th>${T('Вы','You')}</th><th>${T('Враг','Enemy')}</th><th>±</th></tr>${rows}</table>`)}
+const item=k=>{const I=window.ITEMS&&ITEMS[k];return{n:I?I.n:NM[k]?NM[k][0]:k,img:window.IMGS&&IMGS[k]}};
+function stats(){const R=last;if(!R)return;const m=R.m,G_='#5fd68a',B_='#ff7b7b';
+ const us=R.two?T('Ваша команда','Your team'):T('Вы','You'),them=R.two?T('Враги','Enemies'):T('Соперник','Opponent');
+ const side=mine=>R.h.filter(h=>(h.team==R.team)==mine),sum=(l,k)=>Math.round(l.reduce((a,h)=>a+h[k],0));
+ const A=side(true),Z=side(false),fin=m[m.length-1];
+ /* строка сравнения: числа по краям, полоска показывает долю */
+ const cmp=(name,a,b,less)=>{const all=a+b,w=all?a/all*100:50,better=a==b?0:(a>b)!=!!less?1:2;
+  return`<div class="stc"><div><b style="color:${better==1?G_:'#eaf0e8'}">${a}</b><span>${name}</span><b style="color:${better==2?B_:'#eaf0e8'}">${b}</b></div><div class="stb"><i style="width:${w}%"></i></div></div>`};
+ const diff=fin[0]-fin[1];
+ const verdict=diff==0?T('Монет заработано поровну','Coins earned: even'):diff>0?T('Ваше преимущество по монетам','Your coin lead')+': +'+diff:T('Преимущество врага по монетам','Enemy coin lead')+': +'+(-diff);
+ const top=Math.ceil(Math.max(10,...m.flat())/100)*100,X0=38,W0=264,px=i=>X0+i/Math.max(1,m.length-1)*W0,py=v=>112-v/top*100;
+ const line=(j,c)=>`<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" points="${m.map((v,i)=>px(i)+','+py(v[j])).join(' ')}"/>`;
+ const grid=[0,.5,1].map(k=>`<line x1="${X0}" x2="${X0+W0}" y1="${py(top*k)}" y2="${py(top*k)}" stroke="#ffffff22"/><text x="${X0-5}" y="${py(top*k)+3}" text-anchor="end" fill="#9fb3b0" font-size="9">${Math.round(top*k)}</text>`).join('');
+ const buys=(b,c,name)=>`<div class="stbuy"><b style="color:${c}">${name}</b><div>${b.buy.length?b.buy.map(([t,k])=>{const I=item(k);return`<figure>${I.img?`<img src="${I.img}" alt="">`:''}<figcaption><span>${I.n}</span><small>${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}</small></figcaption></figure>`}).join(''):`<em>${T('ничего не куплено','nothing bought')}</em>`}</div></div>`;
+ const d=sheet(`<h2>${T('Статистика матча','Match stats')}</h2>
+ <div class="stc sth"><div><b style="color:${G_}">${us}</b><span>${Math.floor(R.t/60)}:${String(Math.floor(R.t%60)).padStart(2,'0')}</span><b style="color:${B_}">${them}</b></div></div>
+ <div>${cmp(T('Убийства','Kills'),sum(A,'kl'),sum(Z,'kl'))}${cmp(T('Смерти','Deaths'),sum(A,'deaths'),sum(Z,'deaths'),1)}${cmp(T('Урон по героям','Damage to heroes'),sum(A,'dmgH'),sum(Z,'dmgH'))}${cmp(T('Урон по башням и базе','Damage to towers and base'),sum(A,'dmgB'),sum(Z,'dmgB'))}${cmp(T('Заработано монет','Coins earned'),R.a.sum,R.b.sum)}</div>
+ ${R.two?`<div><small>${T('Монеты и покупки: вы и один из соперников.','Coins and purchases: you and one opponent.')}</small></div>`:''}
+ <h3>${verdict}</h3>
+ <div><small>${T('Сколько монет заработано к каждой минуте','Coins earned by each minute')}</small><svg viewBox="0 0 310 128" style="width:100%">${grid}${line(1,B_)}${line(0,G_)}<text x="${X0}" y="125" fill="#9fb3b0" font-size="9">0 ${T('мин','min')}</text><text x="${X0+W0}" y="125" fill="#9fb3b0" font-size="9" text-anchor="end">${Math.ceil(R.t/60)} ${T('мин','min')}</text></svg></div>
+ <h3>${T('Покупки по порядку','Purchases in order')}</h3>${buys(R.a,G_,T('Вы','You'))}${buys(R.b,B_,T('Соперник','Opponent'))}`);
+ d.classList.add('stats')}
 window.heroPic=pic;pb.onclick=profile;
 /* красное свечение при уроне */
 if(CFG.hurt==null)CFG.hurt=1;let hp=0,off=0;
@@ -3634,13 +3658,39 @@ function auth(){if(ses&&ses.exp>Date.now()+60000)return Promise.resolve(ses);
 const api=async(p,o={})=>call('/rest/v1/'+p,{...o,token:(await auth()).tok});
 const local=()=>get('arenaProfile')||{};
 const adoptNick=n=>window.setNick&&window.setNick(n);
-async function push(){const s=await auth(),P=local(),nick=(P.nick||'').trim().slice(0,16)||'Игрок',ava=P.ava||'fire';
- if(ready!=s.id){await api('players?on_conflict=id',{method:'POST',body:{id:s.id,nick,ava},prefer:'resolution=ignore-duplicates'});ready=s.id}
+/* Двусторонняя синхронизация прогресса между устройствами.
+   sb_base = что было на сервере в прошлый раз: к серверу прибавляется только то, что наиграно здесь после этого. */
+const STATS=['games','wins','kills'],ELS=['fire','water','earth','air'];
+function merge(mine,row,base){const n=v=>+v||0,add=(a,b,c)=>Math.max(n(a),n(b)+(base?Math.max(0,n(a)-n(c)):0));
+ const rm=row.mastery||{},mm=mine.m||{},bm=(base&&base.m)||{},out={m:{}};
+ for(const k of STATS)out[k]=add(mine[k],row[k],base&&base[k]);
+ for(const k of ELS){const v=add(mm[k],rm[k],bm[k]);if(v)out.m[k]=v}
+ /* оформление и аватар: берём то, что меняли на этом устройстве, иначе то, что на сервере */
+ const pick=(a,b,c)=>a===undefined?b:b===undefined?a:base&&JSON.stringify(a)===JSON.stringify(c)?b:a;
+ const cos=pick(mm._cos,rm._cos,bm._cos),ava=pick(mine.ava,row.ava,base&&base.ava);
+ if(cos)out.m._cos=cos;if(ava)out.ava=ava;return out}
+const snapBase=(id,v,m)=>put('sb_base',{id,games:v.games||0,wins:v.wins||0,kills:v.kills||0,ava:v.ava,m:m||{}});
+async function pull(id){const row=(await api('players?select=games,wins,kills,ava,mastery&id=eq.'+id))[0];if(!row)return;
+ const mine=local(),b=get('sb_base'),v=merge(mine,row,b&&b.id===id?b:null);
+ if(window.mergeProfile)window.mergeProfile(v);else put('arenaProfile',{...mine,...v});snapBase(id,row,row.mastery)}
+let chain=Promise.resolve();
+const push=()=>chain=chain.catch(()=>{}).then(push1);
+async function push1(){const s=await auth();
+ {const P=local(),nick=(P.nick||'').trim().slice(0,16)||'Игрок';
+ if(ready!=s.id){await api('players?on_conflict=id',{method:'POST',body:{id:s.id,nick,ava:P.ava||'fire'},prefer:'resolution=ignore-duplicates'});ready=s.id}}
+ await pull(s.id);
+ const P=local(),nick=(P.nick||'').trim().slice(0,16)||'Игрок',ava=P.ava||'fire';
  const room=pending?pending.q:NET.role=='host'&&NET.room&&!$('net').hidden&&!$('lob').hidden?NET.room:null;
- const saved=await api('players?id=eq.'+s.id,{method:'PATCH',prefer:'return=representation',body:{ava,games:P.games||0,wins:P.wins||0,kills:P.kills||0,mastery:P.m||{},room,inv:pending?pending.inv:room?NET.inv||null:reply||null,seen:new Date().toISOString()}});
+ const saved=await api('players?id=eq.'+s.id,{method:'PATCH',prefer:'return=representation',body:{ava,games:P.games||0,wins:P.wins||0,kills:P.kills||0,mastery:P.m||{},room,inv:pending?pending.inv:room?NET.inv||null:reply||(window.watchTag&&window.watchTag())||window.watchProof||null,seen:new Date().toISOString()}});
+ snapBase(s.id,{...P,ava},P.m);
  /* сервер мог изменить занятый ник: забираем его, если игрок сейчас не редактирует профиль */
  const got=saved&&saved[0]&&saved[0].nick;
  if(got&&got!==nick&&!document.querySelector('#pnick')&&((local().nick||'').trim().slice(0,16)||'Игрок')===nick){adoptNick(got)}}
+/* зритель кладёт отпечаток своего секрета в СВОЮ строку: так игрок убеждается, кто просится смотреть */
+window.watchIdentity=async proof=>{window.watchProof=proof;await push();return ses.id};
+window.watchCheck=async(uid,proof)=>{if(!/^[0-9a-f-]{36}$/i.test(uid))return false;const r=await api('players?select=inv&id=eq.'+uid);return !!r[0]&&r[0].inv===proof};
+window.isFriend=async uid=>{if(!/^[0-9a-f-]{36}$/i.test(uid))return false;const s=await auth();
+ const[a,b]=await Promise.all([api(`friends?select=friend&owner=eq.${s.id}&friend=eq.${uid}`),api(`friends?select=friend&owner=eq.${uid}&friend=eq.${s.id}`)]);return !!(a.length&&b.length)};
 let wait=0;window.cloudSave=()=>{clearTimeout(wait);wait=setTimeout(()=>push().catch(()=>{}),800)};
 /* Google: привязка и вход */
 {const home=location.href.split('#')[0],back=encodeURIComponent(home),hs=new URLSearchParams(location.hash.slice(1)),web=/^https?:$/.test(location.protocol);
@@ -3651,6 +3701,7 @@ let wait=0;window.cloudSave=()=>{clearTimeout(wait);wait=setTimeout(()=>push().c
   busy=(async()=>{const u=await call('/auth/v1/user',{token:tok});
    const[row]=u.id!==old?await call('/rest/v1/players?id=eq.'+u.id,{token:tok}):[];
    if(row)put('arenaProfile',{...local(),nick:row.nick,ava:row.ava,games:row.games,wins:row.wins,kills:row.kills,m:row.mastery||{}});
+   if(row)snapBase(u.id,row,row.mastery);
    ses={tok,ref:hs.get('refresh_token'),id:u.id,exp:Date.now()+hs.get('expires_in')*1000};put('sb_sess',ses);
    if(row)location.reload();return ses})().catch(e=>{ses=get('sb_sess');alert('Google: '+e.message);throw e}).finally(()=>busy=null);
   busy.catch(()=>{})}
@@ -3747,6 +3798,14 @@ function adminPanel(p,s){el('h3','Администратор',s.body);const info
  act('Удалить аккаунт','Удалить аккаунт '+p.nick+' безвозвратно?',async()=>{await rpc('admin_delete',{target:p.id});document.querySelectorAll('.sheet').forEach(x=>x.remove());return false});
  show()}
 
+const watchTagOf=p=>online(p)&&/^watch:([A-Z0-9]{5})(?::(\d))?$/.exec(p.inv||'');
+function watchButton(p,r,s){if(watchTagOf(p))el('div','⚔️ сейчас в бою',r);
+ const b=el('button','👁 Смотреть матч',r),note=el('div','',r);
+ b.onclick=async()=>{b.disabled=true;note.textContent='';
+  try{const f=(await api('players?select=inv,seen&id=eq.'+p.id))[0]||{},w=watchTagOf(f);
+   if(w){s.d.remove();window.watchJoin(w[1],w[2]==null?null:+w[2]);return}
+   note.textContent=online(f)?'Друг сейчас не в бою или запретил просмотр.':'Друг сейчас не в сети.'}catch(e){note.textContent='Нет связи с сервером.'}
+  b.disabled=false}}
 async function friends(){const s=sheet('Друзья'),top=el('div',null,s.body),list=el('div','Загрузка…',s.body);
  const fail=e=>list.textContent='Не получилось: '+e.message;
  try{await push();const me=(await api('players?select=code&id=eq.'+ses.id))[0];
@@ -3771,6 +3830,7 @@ async function friends(){const s=sheet('Друзья'),top=el('div',null,s.body)
      if(on){el('button','⚔️ Дуэль',r).onclick=()=>{s.d.remove();invite(p,'duel')};
       el('button','🤝 Вместе',r).onclick=()=>{s.d.remove();invite(p,'coop')};
       if(p.room)el('button','Войти в игру',r).onclick=()=>{s.d.remove();$('onl').click();$('rc').value=p.room;$('nj').click()}}
+     if(ok&&window.watchJoin)watchButton(p,r,s);
      el('button',ok?'Удалить':'Отменить',r).onclick=()=>drop(p.id)}
    }catch(e){fail(e)}}
   load();const t=setInterval(()=>{if(!s.d.isConnected){clearInterval(t);return}load()},15000);
@@ -4100,10 +4160,13 @@ const blit=(sx,sy,sw,sh)=>{let made=0;
   chunks.delete(key);chunks.set(key,t);X.drawImage(t,XL+i*C,YT+j*C);
   if(chunks.size>Math.max(24,(sw/C+2)*(sh/C+2)+6))chunks.delete(chunks.keys().next().value)}};
 let old=null,oldTrees=null;const oldCamps=CAMPS.slice();
-const st=start;start=function(cfg){const two=cfg.size==2;
+const setMap=two=>{
  CAMPS.splice(0,CAMPS.length,...(two?camps:oldCamps));mapImg=null;
  [XL,XR,YT,WH]=two?[-1380,3780,-1770,2410]:[-460,2860,-240,880];FOUNT[0].x=two?-1050:-290;FOUNT[1].x=two?3450:2690;grid=null;
- if(oldTrees){TREES.splice(0,TREES.length,...oldTrees);oldTrees=null}
+ if(oldTrees){TREES.splice(0,TREES.length,...oldTrees);oldTrees=null}};
+/* карту меняем и у гостя/зрителя: startGuest не проходит через start */
+const sg=startGuest;startGuest=function(slot,team,size){setMap(size==2);sg(slot,team,size)};
+const st=start;start=function(cfg){const two=cfg.size==2;setMap(two);
  st(cfg);if(!two)return;
  G.u=G.u.filter(u=>u.t!='t');for(const b of G.u)if(b.t=='b')b.x=b.team?1200+RX:1200-RX;
  for(const[dx,dy,hp,dm]of[[-555,-at(555)[1],600,15],[-1400,-at(1400)[1],600,15],[-1250,320,800,25],[-1720,420,800,25]])for(const l of[-1,1])for(const t of[0,1])
@@ -4548,14 +4611,16 @@ Object.assign(ITEMS,{
  axe:{n:'Топор',p:250,d:'Пассивное: +5 урона и +10% урона по мобам и крипам.',b:{fd:5,fdp:10}},
  boots:{n:'Сапоги скорости',p:110,d:'Пассивное: +10 скорости.',b:{sp:20}},
  specs:{n:'Очки маны',p:555,d:'Пассивное: +21% к радиусу способностей, +15 маны.',b:{rad:21,mp:15}},
- cloak:{n:'Мантия-невидимка',p:655,cd:54,mc:25,d:'Активное: невидимость на 5 с, скорость −10%. 25 маны, перезарядка 54 с.',use:m=>{m.hid=5;FX({k:'it',i:'cloak',id:m.id,x:m.x,y:m.y,t:.4,m:.4});txt(m,'Невидимость','#b9a8ff')}},
+ cloak:{n:'Мантия-невидимка',p:655,cd:54,mc:25,b:{def:1},d:'Активное: невидимость на 5 с, скорость −10%. Урон снимает невидимость. Пассивно +1 защиты. 25 маны, перезарядка 54 с.',use:m=>{m.hid=5;FX({k:'it',i:'cloak',id:m.id,x:m.x,y:m.y,t:.4,m:.4});txt(m,'Невидимость','#b9a8ff')}},
  eye:{n:'Око всевидения',p:200,cd:35,mc:30,d:'Активное: 5 с раскрывает невидимых врагов в радиусе 200. 30 маны, перезарядка 35 с.',use:m=>{m.sight=5;FX({k:'it',i:'eye',id:m.id,x:m.x,y:m.y,t:.4,m:.4})}},
  bell:{n:'Ледяной колокольчик',p:1410,craft:1,r:['cloak','blue','specs'],cd:75,mc:55,d:'Активное: 3 удара в радиусе 150 за 3 с: замедление 50%, 25 урона замедленным, оглушение 2,5 с. 55 маны, перезарядка 75 с.',use:m=>{m.hid=0;m.bslf=3;(G.bells=G.bells||[]).push({u:m,t:0,n:0})}},
  cake:{n:'Кусок торта',p:0,drop:1,d:'Добыча с босса. Мгновенно +100 ХП и +110 маны. Исчезает после использования.',use:m=>{m.hp=Math.min(m.mh,m.hp+100);m.mana=Math.min(m.mm,m.mana+110);FX({k:'it',i:'cake',id:m.id,x:m.x,y:m.y,t:.4,m:.4})}},
  eaxe:{n:'Топор ока',p:770,craft:1,r:['eye','red','axe'],d:'Пассивное: +25% урона, −10% скорости атаки (только первая способность).',b:{dmg:25,atks:-10}}});
 for(const k of Object.keys(ITEMS).sort((a,b)=>ITEMS[a].p-ITEMS[b].p)){const v=ITEMS[k];delete ITEMS[k];ITEMS[k]=v}
 for(const k in ic){IMGS[k]=ic[k];PICS[k]=new Image();PICS[k].src=ic[k]}
-const h0=hurt;hurt=function(u,d,bs,src){if(src&&src.ib&&(u.t=='m'||u.t=='n'))d=(d+(src.ib.fd||0))*(1+(src.ib.fdp||0)/100);h0(u,d,bs,src)};
+const h0=hurt;hurt=function(u,d,bs,src){if(src&&src.ib&&(u.t=='m'||u.t=='n'))d=(d+(src.ib.fd||0))*(1+(src.ib.fdp||0)/100);const hp0=u.hp;h0(u,d,bs,src);
+ /* любой полученный урон снимает невидимость */
+ if(u.hid>0&&u.hp<hp0){u.hid=0;txt(u,'Невидимость снята','#b9a8ff')}};
 const up=update;update=function(dt){up(dt);if(!G||G.over||G.mode=='guest')return;
  for(const u of G.u){for(const k of['hid','seen','bs50','bslf','sight'])if(u[k]>0)u[k]-=dt;if(u.dead||u.chan)u.hid=0}
  for(const h of G.u)if(h.sight>0)for(const e of G.u)if(e.hid>0&&e.team!=h.team&&dist(h,e)<200)e.seen=.2;
@@ -4700,6 +4765,274 @@ window.itemOver=()=>{const now=performance.now(),dt=Math.min(.05,(now-(last||now
  X.save();X.lineCap='round';X.lineJoin='round';
  for(const e of list){DRAW[e.i](e,G.u.find(u=>u.id===e.id&&!u.dead),e.t);if(!(typeof paused!='undefined'&&paused))e.t+=dt}
  X.restore();X.globalAlpha=1};
+})();
+</script>
+<script>
+/* ===== зрители: смотреть матч другого игрока =====
+   Тот, кто считает бой (хост или игрок против ботов), открывает отдельный канал и шлёт зрителям снимки боя.
+   Зрители не входят в NET.peers: они не занимают мест, не управляют и не видят чат. */
+(()=>{
+if(!window.RTCPeerConnection)return;
+const MAX=4,T0='stihii-watch/';
+/* своя «почта» для поиска: не пересекается с комнатами и переподключением */
+function bus(code,onm){const seen=new Set(),ts=[],c=code.toLowerCase();
+ const recv=raw=>{let m;try{m=JSON.parse(raw)}catch(e){return}if(!m||!m.u||seen.has(m.u))return;seen.add(m.u);onm(m)};
+ try{const tp='stihii-w-'+c,es=new EventSource(NTFY+tp+'/sse?since=20s'),t={ok:0,send:x=>{if(t.ok&&x.length<3900)fetch(NTFY+tp,{method:'POST',body:x}).catch(()=>{})},close:()=>es.close()};
+  es.onopen=()=>{t.ok=1};es.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch(x){return}if(d.event=='message')recv(d.message)};ts.push(t)}catch(e){}
+ for(const[n,u]of BROKERS)ts.push(mqttT(n,u,T0+c,recv,()=>{}));
+ return{born:Date.now(),alive:()=>ts.some(t=>t.ok),send:o=>{o.u=rid();seen.add(o.u);const x=JSON.stringify(o);for(const t of ts)try{t.send(x)}catch(e){}},
+  close:()=>{for(const t of ts)try{t.close()}catch(e){}}}}
+const open_=ch=>ch&&ch.readyState=='open';
+const rel=(p,o)=>{try{open_(p.rel)&&p.rel.send(JSON.stringify(o))}catch(e){}};
+const shut=p=>{p.gone=1;try{p.pc&&p.pc.close()}catch(e){}};
+
+/* ---------- сторона игрока ---------- */
+if(CFG.watch==null)CFG.watch=1;
+let cast_=null;/* {g,code,bus,peers,fx,seen} */
+const hosting=()=>G&&!G.watch&&G.mode!='guest'&&G.tut==null&&!G.over;
+function stopCast(){if(!cast_)return;const c=cast_;cast_=null;c.bus.close();for(const p of c.peers)shut(p)}
+const within=(pr,ms)=>Promise.race([pr,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))]);
+const sha=async t=>'wp:'+[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].slice(0,16).map(b=>b.toString(16).padStart(2,'0')).join('');
+/* настройка каждого живого игрока в бою должна разрешать этого зрителя */
+const modes=()=>G&&G.mode=='host'?NET.peers.filter(p=>p.up&&p.wm!=null):[];
+const asked=new Map();let askN=0;
+const askGuest=(g,uid)=>new Promise(res=>{const q=++askN;asked.set(q,{g,res});sendR({t:'wq',q,u:uid},g);setTimeout(()=>{asked.delete(q);res(false)},5000)});
+async function allowed(uid){const gs=modes();
+ if(!CFG.watch||gs.some(g=>g.wm==0))return false;
+ const only=gs.filter(g=>g.wm==2);if(CFG.watch!=2&&!only.length)return true;
+ if(!uid)return false;
+ try{if(CFG.watch==2&&!await within(window.isFriend(uid),6000))return false;
+  for(const g of only)if(!await askGuest(g,uid))return false;return true}catch(e){return false}}
+/* настройки изменились: убираем тех, кому смотреть больше нельзя */
+async function recheck(){const c=cast_;if(!c)return;for(const p of[...c.peers])if(!await allowed(p.uid))shut(p)}
+async function verify(c,m){
+ if(typeof m.who!='string'||typeof m.s!='string'||c.used.has(m.s)||!window.watchCheck)return null;c.used.add(m.s);const uid=m.who;
+ try{return await within(window.watchCheck(uid,await sha(m.s)),6000)?uid:null}catch(e){return null}}
+async function onSig(c,m){
+ if(cast_!==c)return;
+ if(m.k=='watch'&&typeof m.id=='string'){
+  let p=c.peers.find(q=>q.gid==m.id);if(p){if(p.offer&&!p.answered)c.bus.send({...p.offer});return}
+  if(c.peers.length>=MAX){c.bus.send({k:'full',to:m.id});return}
+  if(c.denied.has(m.id)){c.bus.send({k:'deny',to:m.id});return}
+  p={gid:m.id,born:Date.now()};c.peers.push(p);
+  p.uid=await verify(c,m);
+  if(!await allowed(p.uid)){c.denied.add(m.id);p.gone=1;c.peers=c.peers.filter(x=>x!==p);c.bus.send({k:'deny',to:m.id});return}
+  if(cast_!==c||p.gone)return;
+  try{p.pc=new RTCPeerConnection(ICE);p.born=Date.now();p.rel=p.pc.createDataChannel('rel');p.fast=p.pc.createDataChannel('fast',{ordered:false,maxRetransmits:0});
+   await p.pc.setLocalDescription(await p.pc.createOffer());await gathered(p.pc);
+   p.offer={k:'offer',to:m.id,sdp:await pack(p.pc.localDescription.toJSON())};c.bus.send({...p.offer})}catch(e){shut(p)}}
+ else if(m.k=='answer'){const p=c.peers.find(q=>q.gid==m.from);if(p&&!p.answered){p.answered=1;try{await p.pc.setRemoteDescription(await unpack(m.sdp))}catch(e){shut(p)}}}}
+function startCast(){stopCast();const c={g:G,code:genCode(),peers:[],fx:[],seen:new WeakSet(),over:0,used:new Set(),denied:new Set()};cast_=c;c.bus=bus(c.code,m=>onSig(c,m));
+ for(const p of NET.peers)if(p.up)sendR({t:'wc',c:c.code},p);window.cloudSave&&cloudSave()}
+const ready=()=>cast_?cast_.peers.filter(p=>!p.gone&&open_(p.rel)&&open_(p.fast)):[];
+/* звуки и эффекты для зрителей */
+const snd=SND;SND=function(n,x,y){snd(n,x,y);if(cast_&&cast_.peers.length&&cast_.g===G)cast_.fx.push({k:'s',n,x:x==null?null:Math.round(x),y:y==null?null:Math.round(y)})};
+function frame(){
+ const c=cast_;if(!c||c.g!==G)return;const ps=ready();
+ for(const f of G.fx)if(!c.seen.has(f)){c.seen.add(f);if(ps.length)c.fx.push(f)}
+ if(!ps.length){c.fx.length=0;return}
+ const now=performance.now();
+ if(now-(c.last||0)>=50){c.last=now;const s=snap();s.sr=G.sur;const x=JSON.stringify(s);
+  for(const p of ps)try{p.fast.bufferedAmount<65536&&p.fast.send(x)}catch(e){}
+  if(c.fx.length){for(const p of ps)rel(p,{t:'f',f:c.fx});c.fx=[]}}
+ if(G.over&&G.over<9&&!c.over){c.over=1;const s=snap();s.sr=G.sur;for(const p of ps){rel(p,s);rel(p,{t:'o',o:G.over,k:G.kills})}}}
+const lp=loop;loop=function(t){lp(t);try{frame()}catch(e){}};
+/* игрок-гость узнаёт код у хоста: тогда друзья гостя тоже могут смотреть */
+let hostCode='',hostGame=null;
+const om=onMsg;onMsg=function(e,p){let m;try{m=JSON.parse(e.data)}catch(x){}
+ if(m&&m.t=='wc'){if(NET.role=='guest'&&/^[A-Z0-9]{5}$/.test(m.c)){const fresh=hostCode!=m.c;hostCode=m.c;hostGame=NET.room;sendR({t:'wi',m:CFG.watch});if(fresh)window.cloudSave&&cloudSave()}return}
+ if(m&&m.t=='wi'){if(NET.role=='host'&&[0,1,2].includes(m.m)&&p.wm!==m.m){p.wm=m.m;recheck()}return}
+ if(m&&m.t=='wq'){if(NET.role=='guest'){const answer=ok=>sendR({t:'wa',q:m.q,ok});
+   if(CFG.watch==1)answer(true);else if(!CFG.watch||!window.isFriend)answer(false);else window.isFriend(String(m.u)).then(answer,()=>answer(false))}return}
+ if(m&&m.t=='wa'){const a=asked.get(m.q);if(a&&a.g===p){asked.delete(m.q);a.res(m.ok===true)}return}
+ om(e,p)};
+window.watchTag=()=>{if(!CFG.watch||!G||G.over||G.watch)return null;
+ if(G.mode=='guest')return hostCode&&hostGame==NET.room&&G.mySlot!=null?'watch:'+hostCode+':'+G.mySlot:null;
+ return cast_&&cast_.g===G?'watch:'+cast_.code:null};
+let tick=0;
+setInterval(()=>{tick++;
+ if(!CFG.watch||!hosting()){
+  /* после конца боя даём итогу дойти, затем закрываем */
+  if(cast_&&(!CFG.watch||!G||cast_.g!==G||(G.over&&(cast_.end||(cast_.end=Date.now()))<Date.now()-4000)))stopCast()}
+ else if(!cast_||cast_.g!==G)startCast();
+ const c=cast_;if(!c)return;
+ for(const p of c.peers)if(!p.gone&&p.pc&&(/failed|closed/.test(p.pc.connectionState)||(!open_(p.rel)&&Date.now()-p.born>30000)||(p.rel&&p.rel.readyState=='closed')))shut(p);
+ c.peers=c.peers.filter(p=>!p.gone);
+ if(tick%2==0){for(const p of ready())rel(p,{t:'hb'});
+  /* код гостям повторяем: кто-то мог переподключиться */
+  if(G&&G.mode=='host')for(const p of NET.peers)if(p.up)sendR({t:'wc',c:c.code},p)}
+ if(!c.bus.alive()&&Date.now()-c.bus.born>15000){c.bus.close();c.bus=bus(c.code,m=>onSig(c,m))}},1000);
+
+/* ---------- сторона зрителя ---------- */
+let W_=null;/* {code,slot,id,bus,pc,rel,fast,last,t} */
+const ui=document.createElement('div');ui.id='wbar';ui.hidden=true;document.body.append(ui);
+const style=document.createElement('style');
+style.textContent='#wbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:14;display:flex;gap:8px;align-items:center;background:#0b1417e6;color:#eef6f2;border:1px solid #f2d06b88;border-radius:14px;padding:6px 8px;font:600 13px Rubik,sans-serif;white-space:nowrap;max-width:96vw}#wbar[hidden]{display:none}#wbar button{margin:0;padding:8px 12px;border:0;border-radius:10px;background:#f2d06b;color:#221a06;font-weight:800}'+
+ 'body.watching :is(#zone,#joy,#skills,#cancel,#shp,#emobar,#emow,#cbtns,#cbar,#surr){display:none!important}';
+document.head.append(style);
+const mk3=(tag,text)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;ui.append(e);return e};
+const prev=mk3('button','◀'),who=mk3('span',''),next=mk3('button','▶'),exit=mk3('button','✕ Выйти');
+const heroes=()=>G&&G.watch?G.u.filter(u=>u.t=='h').sort((a,b)=>a.slot-b.slot):[];
+function follow(slot){if(!G||!G.watch)return;const h=heroes().find(u=>u.slot===slot);if(!h)return;G.mySlot=slot;G.me=h;MY=h.team}
+function step(d){const hs=heroes();if(!hs.length)return;const i=hs.findIndex(h=>h.slot===G.mySlot);follow(hs[(i+d+hs.length)%hs.length].slot)}
+prev.onclick=()=>step(-1);next.onclick=()=>step(1);
+addEventListener('keydown',e=>{if(!G||!G.watch||e.repeat)return;if(e.code=='ArrowLeft')step(-1);if(e.code=='ArrowRight')step(1)});
+function drop(){const w=W_;W_=null;window.watchProof=null;if(!w)return;window.cloudSave&&cloudSave();clearInterval(w.t);w.bus.close();try{w.pc&&w.pc.close()}catch(e){}}
+function leave(msg){const was=G&&G.watch;drop();ui.hidden=true;document.body.classList.remove('watching');
+ if(was){G=null;for(const x of['set','end','hud','rot','net'])$(x).hidden=true;$('menu').hidden=false}
+ if(msg)alert(msg)}
+exit.onclick=()=>leave();
+function begin(w,s){const hs=s.u.filter(a=>a[1]=='h');if(!hs.length)return;
+ const size=hs.length>2?2:1,first=hs.find(a=>a[21]===w.slot)||hs[0];
+ NET.gid='';startGuest(first[21],first[2],size);G.watch=1;document.body.classList.add('watching');ui.hidden=false;
+ document.querySelectorAll('.sheet').forEach(x=>x.remove())}
+function onData(w,e){if(W_!==w)return;let m;try{m=JSON.parse(e.data)}catch(x){return}w.last=Date.now();
+ if(m.t=='s'){if(!G||!G.watch){if(w.started)return;begin(w,m);w.started=1}if(!G||!G.watch)return;applySnap(m);G.sur=m.sr;
+   if(!G.me){const h=heroes()[0];if(h)follow(h.slot)}else follow(G.mySlot)}
+ else if((m.t=='f'||m.t=='o')&&G&&G.watch&&G.me)om(e,{})}
+async function onAnswer(w,m){
+ if(W_!==w||m.to!=w.id)return;
+ if(m.k=='full'){leave('Все места для зрителей заняты.');return}
+ if(m.k=='deny'&&!w.pc){drop();say('Этот матч закрыт: смотреть его могут только друзья игроков или просмотр запрещён.');return}
+ if(m.k!='offer'||w.pc)return;const pc=w.pc=new RTCPeerConnection(ICE);
+ pc.ondatachannel=e=>{const ch=e.channel;w[ch.label=='rel'?'rel':'fast']=ch;ch.onmessage=ev=>onData(w,ev)};
+ try{await pc.setRemoteDescription(await unpack(m.sdp));await pc.setLocalDescription(await pc.createAnswer());await gathered(pc);
+  const a={k:'answer',from:w.id,sdp:await pack(pc.localDescription.toJSON())};let n=0;
+  const send=()=>{if(W_!==w||w.started||n++>8)return;w.bus.send({...a});setTimeout(send,1500)};send()}
+ catch(e){leave('Не удалось подключиться к матчу.')}}
+window.watchJoin=(code,slot)=>{
+ if(G&&!G.over&&!G.watch&&!$('hud').hidden)return;
+ drop();closeNet();if(CFG.land)goLand();
+ const w=W_={code,slot,id:rid(),last:Date.now(),begun:Date.now()};
+ $('menu').hidden=true;$('net').hidden=false;resetNetUI();for(const x of['n0','nj0','man'])$(x).hidden=true;say('Подключаемся к матчу…');
+ w.bus=bus(code,m=>onAnswer(w,m));let n=0;
+ /* подтверждаем, кто мы: нужно для матчей «только для друзей» */
+ const secret=rid()+rid();let hello=null;
+ (async()=>{let u;try{u=await within(sha(secret).then(h=>window.watchIdentity(h)),6000)}catch(e){}
+  if(W_!==w)return;hello=u?{k:'watch',id:w.id,who:u,s:secret}:{k:'watch',id:w.id};w.bus.send({...hello})})();
+ w.t=setInterval(()=>{if(W_!==w)return;
+  if(!w.started){
+   if($('net').hidden){drop();return}
+   if(!w.pc&&hello&&++n%2==1)w.bus.send({...hello});
+   if(Date.now()-w.begun>30000){drop();say('Не удалось подключиться. Матч уже закончился, код неверный или сеть не пропускает прямое соединение.')}}
+  else if(!G||!G.watch){leave()}
+  else if(!G.over&&Date.now()-w.last>12000){leave('Трансляция прервалась: игрок вышел из матча или пропала связь.')}},1000)};
+/* кнопка «Смотреть» рядом с вводом кода */
+const look=document.createElement('button');look.className='sm alt';look.textContent='👁 Смотреть по коду';$('nj0').append(look);
+look.onclick=()=>{const c=$('rc').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<5){say('Введите код из 5 символов.');return}window.watchJoin(c,null)};
+$('nback').addEventListener('click',()=>{if(W_&&!W_.started)drop()});
+/* конец боя для зрителя: без «победа/поражение» и без чужой статистики */
+const ec=endCheck;endCheck=function(){
+ if(!G||!G.watch)return ec();
+ if(G.over&&!G.shown){G.shown=1;const g=G;setTimeout(()=>{if(G!==g)return;const win=g.over==1?0:1,me=g.me;ui.hidden=true;
+  $('et').textContent=win==me.team?'Победила команда игрока':'Команда игрока проиграла';$('et').style.color=win==me.team?T[0]:T[1];
+  $('es').textContent='Вы смотрели матч.';g.me=null;board(g);g.me=me;$('end').hidden=false},900)}};
+$('again').addEventListener('click',()=>{drop();ui.hidden=true;document.body.classList.remove('watching')});
+setInterval(()=>{
+ if(G&&G.watch){const h=G.me;if(h)who.textContent='👁 '+EL[h.el].n+(G.size==2?' · команда '+(h.team+1):' · игрок '+(h.team+1))}
+ else if(!ui.hidden||document.body.classList.contains('watching')){ui.hidden=true;document.body.classList.remove('watching')}},250);
+/* настройки: код матча и разрешение на просмотр */
+const box=document.createElement('div');box.style.cssText='font-size:13px;margin:8px 0';
+const lab=document.createElement('label');lab.innerHTML='<span>Кто может смотреть мои матчи</span><select id="wsel"><option value="1">Все, у кого есть код, и друзья</option><option value="2">Только друзья</option><option value="0">Никто</option></select>';
+lab.style.cssText='display:flex;flex-direction:column;gap:4px';
+const sel_=lab.lastChild;sel_.style.cssText='padding:8px;border-radius:10px;background:#23404a;color:#fff;border:1px solid #f2d06b88;font:600 14px Rubik,sans-serif';sel_.value=String(CFG.watch);
+sel_.onchange=()=>{CFG.watch=+sel_.value;saveCfg();if(!CFG.watch)stopCast();else recheck();
+ if(G&&G.mode=='guest'&&!G.watch)sendR({t:'wi',m:CFG.watch});window.cloudSave&&cloudSave()};
+const info=document.createElement('div');info.style.cssText='user-select:text;-webkit-user-select:text';
+box.append(info,lab);$('ckl').closest('.box').append(box);/* вкладка «Общие» */
+setInterval(()=>{if($('set').hidden)return;const t=cast_&&cast_.g===G&&!G.over?'Код для зрителей: '+cast_.code+' (зрителей: '+ready().length+')':'';
+ info.textContent=t},500);
+})();
+</script>
+<style id="menu2">
+/* ===== статистика матча ===== */
+.sheet.stats>*{zoom:1.15;max-width:520px}
+.stc{margin:8px 0}.sheet.stats>.stc{margin:8px auto}.stc>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.stc b{min-width:64px;font-size:17px}.stc b:first-child{text-align:left}.stc b:last-child{text-align:right}.stc span{color:#9fb3b0;font-size:13px}
+.stb{height:6px;border-radius:4px;background:#ff7b7b;overflow:hidden;margin-top:3px}.stb i{display:block;height:100%;background:#5fd68a;border-right:2px solid #0b1417}
+.sheet.stats h3{margin:16px auto 4px;color:#f2d16b;font-size:15px}
+.stbuy{display:flex;gap:8px;align-items:flex-start;text-align:left}.stbuy>b{width:76px;flex:none;padding-top:8px}.stbuy>div{display:flex;flex-wrap:wrap;gap:6px}
+.stbuy figure{margin:0;display:flex;gap:6px;align-items:center;background:#17282e;border-radius:9px;padding:4px 8px 4px 4px}
+.sheet.stats .stbuy img{width:28px;height:28px;border:0;border-radius:6px}
+.stbuy figcaption{display:flex;flex-direction:column;font-size:11px;line-height:1.25}.stbuy small{color:#9fb3b0}.stbuy em{color:#9fb3b0;padding-top:8px}
+/* ===== главное меню ===== */
+#menu{gap:clamp(8px,2.2vh,16px);padding:12px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}
+#menu>*{zoom:1;flex:none}
+#menu h1{font-size:clamp(24px,7vh,38px)}
+#menu h1::after{margin-top:4px}
+#menu #cards{grid-template-columns:repeat(4,1fr);gap:10px;max-width:760px}
+#menu .card{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;padding:8px 6px 10px;border:2px solid #ffffff14;border-bottom:4px solid var(--c);border-radius:16px;background:linear-gradient(180deg,#22393f,#142429);transition:transform .12s,box-shadow .12s}
+#menu .card img{width:clamp(48px,13vh,84px);height:clamp(48px,13vh,84px);border-radius:50%;pointer-events:none}
+#menu .card b{margin:2px 0 0;font-size:14px}
+#menu .card span{font-size:11px;color:#a9bfbb;line-height:1.3}
+#menu .card.on{border-color:var(--c);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 30%,#1c3036),#142429);box-shadow:0 0 18px color-mix(in srgb,var(--c) 55%,transparent);transform:translateY(-3px)}
+#mplay{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px;width:100%;max-width:760px}
+#menu #msz{gap:4px;padding:4px;border-radius:14px;background:#00000055;flex-wrap:nowrap}
+body #menu #msz .sm{box-shadow:none;border-radius:10px;padding:11px 14px;opacity:1;background:transparent;color:#a9bfbb;text-shadow:none;transform:none}
+body #menu #msz .sm.on{background:#f2d16b;color:#221a06}
+#mplay button.go,#menu #mplay button.go{box-sizing:border-box;height:52px;min-width:190px;padding:0 20px;font:600 14px/18px Unbounded,sans-serif}
+#mplay button[hidden],#mnav button[hidden]{display:none!important}
+#mback{display:contents}
+#mnav{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;width:100%;max-width:760px}
+body #menu #mnav button.go{box-sizing:border-box;min-width:0;width:100%;height:auto;min-height:56px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 11px/14px Rubik,sans-serif;border-radius:12px}
+/* все второстепенные кнопки в новом стиле (раньше .alt с !important убирал объём) */
+body:not(.oldbtn) .ov .go.alt,body:not(.oldbtn) .ov .sm.alt,body:not(.oldbtn) .sheet button,body:not(.oldbtn) #mstat{background:linear-gradient(180deg,#4a6d78,#2f4b54 55%,#243a41)!important;color:#eef6f2!important;border-radius:12px;box-shadow:0 4px 0 #0c171b,0 7px 14px #0008,inset 0 1px 0 #ffffff40,inset 0 0 0 1px #f2d06b40;text-shadow:0 1px 2px #000a}
+body:not(.oldbtn) .sheet button:active,body:not(.oldbtn) #mstat:active{transform:translateY(3px);box-shadow:0 1px 0 #0c171b}
+body:not(.oldbtn) .ov #surr,body:not(.oldbtn) .ov #quit{background:linear-gradient(180deg,#d9617a,#a83a55)!important}
+body:not(.oldbtn) #mnav{padding-bottom:6px}
+#mnav i{font-style:normal;font-size:20px;line-height:24px}
+@media (max-width:560px) and (orientation:portrait){
+ #menu #cards{grid-template-columns:1fr 1fr;max-width:420px}
+ #mplay{flex-direction:column;max-width:420px}
+ #menu #msz{width:100%}#menu #msz .sm{flex:1}
+ #menu #mplay button.go{width:100%}
+ #mnav{grid-template-columns:repeat(3,1fr);max-width:420px}}
+@media (max-height:400px){#menu .card span{display:none}#menu h1::after{display:none}}
+</style>
+<script>
+/* ===== меню: портреты героев, главные кнопки крупно, остальное в нижнем ряду ===== */
+(()=>{
+const menu=$('menu'),cards=$('cards');
+const ROLE={fire:'Огонь · мощный урон',water:'Вода · лечение и контроль',earth:'Камень · защита и сила',air:'Воздух · скорость'};
+for(const c of cards.children){const k=c.dataset.k;c.textContent='';
+ const img=document.createElement('img'),b=document.createElement('b'),sp=document.createElement('span');
+ try{img.src=window.heroPic(k)}catch(e){img.hidden=true}img.alt='';X.fillStyle='#0b1417';X.fillRect(0,0,96,96);/* портрет рисуется на игровом холсте: стираем след */b.textContent=EL[k].n;sp.textContent=ROLE[k]||'';c.append(img,b,sp)}
+const mk4=id=>{const d=document.createElement('div');d.id=id;return d};
+const play_=mk4('mplay'),nav=mk4('mnav'),all=[...menu.querySelectorAll('button.go')];
+const has=(re)=>all.find(b=>re.test(b.textContent));
+cards.after(play_,nav);
+play_.append($('msz'));
+for(const b of[$('quick'),$('go')])if(b)play_.append(b);
+const back=has(/Вернуться в матч|Return/);if(back)play_.append(back);
+const tut=has(/Обучение|Tutorial/),prof=$('prof'),fr=has(/Друзья|Friends/),top=has(/Топ мира|World/);
+for(const[b,icon,label]of[[prof,'👤','Профиль'],[fr,'👥','Друзья'],[top,'🏆','Топ мира'],[tut,'🎓','Обучение'],[$('onl'),'📡','Локальная сеть'],[$('opt'),'⚙️','Настройки']]){
+ if(!b)continue;b.textContent='';const i=document.createElement('i'),t=document.createElement('span');i.textContent=icon;t.textContent=label;b.append(i,t);b.classList.add('alt');nav.append(b)}
+/* пустые старые ряды убираем */
+for(const r of[...menu.querySelectorAll(':scope>.row')])if(!r.querySelector('button'))r.remove();
+})();
+</script>
+<script>
+/* ===== «Дополнительная информация» и сбивание кастов оглушением ===== */
+(()=>{
+/* стан сбивает всё, что герой ещё только готовит; уже летящий метеор не отменяется */
+const up=update;update=function(dt){
+ if(G&&G.mode!='guest'&&!G.over){const cut=new Set();
+  if(G.dl)G.dl=G.dl.filter(q=>{const stop=q.u&&q.u.t=='h'&&q.u.stun>0&&!(q.ab&&q.ab.dl&&!q.wu&&!q.shot&&!q.heal&&!q.melee);if(stop)cut.add(q.u);return!stop});
+  if(G.bells)G.bells=G.bells.filter(b=>{const stop=b.u.stun>0;if(stop){cut.add(b.u);b.u.bslf=0}return!stop});
+  for(const u of cut)FX({k:'t',x:u.x,y:u.y-u.r-26,s:'Каст сбит',t:.9,m:.9,c:'#ff9a9a'})}
+ up(dt)};
+/* дальность и размер способностей */
+const en=()=>CFG.lang=='en';
+const nums=(m,i)=>{const a=radAb(m,EL[m.el].ab[i]),range=a.range||(a.k=='p'?a.spd*a.life:a.pt?a.pr:a.k=='d'?a.dist:0),size=a.tri?0:a.rad||(a.k=='p'?a.r:a.w)||0;
+ return{a,range:Math.round(range||0),size:Math.round(size),text:[range?(en()?'range ':'дальность ')+Math.round(range):'',a.tri?(en()?'cone ':'конус ')+Math.round(a.rad):size?(en()?'size ':'размер ')+Math.round(size):''].filter(Boolean).join(' · ')||(en()?'self':'на себя')}};
+/* пока целитесь, видно круг дальности выбранной способности */
+const dd=window.drawDrops;window.drawDrops=()=>{dd&&dd();if(!CFG.info||!aimS||!G||!G.me||G.me.dead)return;const m=G.me,n=nums(m,aimS.i),r=n.range||(n.a.rad||0);if(!r)return;
+ X.save();X.setLineDash([10,8]);X.lineWidth=2.5;X.strokeStyle='#ffe27a';X.beginPath();X.arc(m.x,m.y,r,0,7);X.stroke();X.setLineDash([]);
+ X.font='700 13px Rubik,sans-serif';X.textAlign='center';X.fillStyle='#ffe27a';X.fillText(n.text,m.x,m.y-r-8);X.restore()};
+/* переключатель в настройках */
+const b=document.createElement('button'),mark=()=>{b.textContent=(en()?'Extra info: ':'Дополнительная информация: ')+(CFG.info?(en()?'on':'вкл'):(en()?'off':'выкл'));b.className=CFG.info?'sm':'sm alt'};
+b.onclick=()=>{CFG.info=CFG.info?0:1;saveCfg();mark()};mark();
+$('ckl').closest('.box').append(b);/* вкладка «Общие» */
 })();
 </script>
 </body>
