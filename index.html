@@ -307,7 +307,7 @@ air:['<path d="M2 7h11a3 3 0 10-3-3M2 12h17M2 17h11a3 3 0 11-3 3"/>',
 /* ===== Боб: рисунок ===== */
 /* зона удара пилы: вперёд от Боба на range (вместе со скруглённым концом), по w в каждую сторону */
 function sawPath(g,range,w){const L=range-w;g.beginPath();g.moveTo(0,-w);g.lineTo(L,-w);g.arc(L,0,w,-Math.PI/2,Math.PI/2);g.lineTo(0,w);g.closePath()}
-function drawBob(u,g){g=g&&g.beginPath?g:X;if(u.t=='h'&&u.id!==-5&&!u.big){u.big=1;u.r*=1.3}const t=performance.now()/1000,r=u.r||17,k=r/17,saw=u.saw>0,err=u.err>0,hw=u.hwT>0?Math.min(1,1-u.hwT/.45):-1,st=u.swT>0?Math.min(1,1-u.swT/.75):-1;
+function drawBob(u,g){g=g&&g.beginPath?g:X;if(u.t=='h'&&u.id!==-5&&!u.big){u.big=1;u.r*=1.2}const t=performance.now()/1000,r=u.r||17,k=r/17,saw=u.saw>0,err=u.err>0,hw=u.hwT>0?Math.min(1,1-u.hwT/.45):-1,st=u.swT>0?Math.min(1,1-u.swT/.75):-1;
  const O=(x,y,rr,f,line='#14201f',w=2.5)=>{g.fillStyle=f;g.strokeStyle=line;g.lineWidth=w;g.beginPath();g.arc(x,y,rr,0,7);g.fill();g.stroke()};
  g.save();g.translate(u.x+(saw?Math.sin(t*60)*1.3:st>=0?Math.sin(t*75)*(.4+st*2):0),u.y+(err?0:Math.sin(t*3)));g.lineCap=g.lineJoin='round';g.rotate(u.face||0);g.scale(k,k);
  /* разгон от пилы: шлейф и полосы скорости, чем больше ударов, тем длиннее */
@@ -395,7 +395,7 @@ const tc=t=>T[t==MY?0:1];
 const CFG={mv:1,aim:1,land:0,vol:.7,vsh:1,vbt:1,mute:0,perf:1};try{Object.assign(CFG,JSON.parse(localStorage.getItem('stihii_cfg')||'{}'))}catch(e){}
 const saveCfg=()=>{try{localStorage.setItem('stihii_cfg',JSON.stringify(CFG))}catch(e){}};
 const mk=o=>Object.assign({id:++UID,x:0,y:0,r:14,hp:100,mh:100,team:0,t:'m',stun:0,slow:0,burn:0,sh:0,shT:0,cd:0,dead:0,dash:null,pull:null,mv:{x:0,y:0}},o);
-const hero=(team,el,x,y)=>mk({t:'h',team,el,x,y:y||320,hy:y||320,r:el=='air'?16:17,hp:EL[el].hp,mh:EL[el].hp,mana:100,mm:100,lv:1,xp:0,cds:[0,0,0,0],face:team?Math.PI:0,gcd:0,resp:0,ai:team==1,home:x});
+const hero=(team,el,x,y)=>mk({t:'h',team,el,x,y:y||320,hy:y||320,r:el=='air'?16:el=='earth'?17*1.3:17,hp:EL[el].hp,mh:EL[el].hp,mana:100,mm:100,lv:1,xp:0,cds:[0,0,0,0],face:team?Math.PI:0,gcd:0,resp:0,ai:team==1,home:x});
 const deco=[];for(let i=0;i<70;i++){const y=Math.random()<.5?Math.random()*170:470+Math.random()*170;deco.push({x:XL+Math.random()*(XR-XL),y,r:8+Math.random()*16})}
 
 /* меню */
@@ -3257,7 +3257,7 @@ const open0=openSet;openSet=function(f){open0(f);hide()};
 </script>
 <script>
 /* ---------- проверка версии: при каждом обновлении игры увеличивайте GAME_VER ---------- */
-const GAME_VER=85;
+const GAME_VER=87;
 (()=>{
 if(!/^https?:/.test(location.protocol))return;
 let bar=null;
@@ -5233,7 +5233,7 @@ const up=update;update=function(dt){up(dt);if(!G||G.mode=='guest'||G.over)return
    if(e){h.e=e;h.back=1;hurt(e,20,0,u);bleed(e,u);e.hk=3}else if(h.d>=h.max)h.back=1}
   else{const d=Math.hypot(u.x-h.x,u.y-h.y);if(d<u.r+24)return false;const q=Math.min(1,v/d);h.x+=(u.x-h.x)*q;h.y+=(u.y-h.y)*q;if(h.e&&!h.e.dead&&canGo(h.x,h.y)){h.e.x=h.x;h.e.y=h.y}}
   return true})};
-const st=start;start=function(cfg){st(cfg);G.hooks=[];G.gears=[];for(const h of G.u)if(h.el=='bob'){if(!h.big){h.big=1;h.r*=1.3}applyLv(h);h.mana=h.mm}};
+const st=start;start=function(cfg){st(cfg);G.hooks=[];G.gears=[];for(const h of G.u)if(h.el=='bob'){if(!h.big){h.big=1;h.r*=1.2}applyLv(h);h.mana=h.mm}};
 /* рисуем цепь крюка и шестерёнки (их видит только Боб) */
 const dd=window.drawDrops;window.drawDrops=()=>{dd&&dd();if(!G||!G.me)return;const t=performance.now()/1000;
  for(const h of G.hooks||[]){const u=h.u||G.u.find(q=>q.id===h.id);if(!u)continue;X.save();X.strokeStyle='#14201f';X.lineWidth=7;X.beginPath();X.moveTo(u.x,u.y);X.lineTo(h.x,h.y);X.stroke();X.strokeStyle='#cfd8e0';X.lineWidth=3;X.setLineDash([7,5]);X.stroke();X.setLineDash([]);
@@ -5244,44 +5244,58 @@ const sn=snap;snap=function(){const o=sn();o.bob=G.u.filter(u=>u.el=='bob').map(
 const as=applySnap;applySnap=function(o){as(o);for(const a of o.bob||[]){const u=G.u.find(q=>q.id===a[0]);if(u)[u.saw,u.err,u.hurtT,u.gear,u.sawN,u.swing,u.bslow,u.hwT,u.swT,u.hkA]=a.slice(1)}G.hooks=o.hk||[];G.gears=o.gr||[]};
 })();
 </script>
-<style>.card[data-k=bob]{order:9}</style>
+<style>.card[data-k=bob]{order:9}
+#anbc{position:static;inset:auto;display:block;width:100%;height:auto;aspect-ratio:8/5;border-radius:12px;background:#1e363b;flex-shrink:0}
+#anbtabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}#anbrow{display:flex;gap:8px;flex-wrap:wrap}#anbrow .anb{flex:1;text-align:center;min-width:96px}
+#inanimb .anb.on{border-color:#9fb4c4;background:#26333a}#inanimb #anbrow .anb.on{border-color:var(--gold)}#inanimb .andesc i{color:#9fb4c4}</style>
 <script>
 /* ===== Боб: пассивка и осмотр анимаций ===== */
 (()=>{
 PASS.bob='Пассивка: за крипа или моба с шансом 5%, а за убийство героя всегда выпадает шестерёнка. Подобрать её может только Боб, каждая даёт +1 защиты.';
-const SC=[['Крюк',1.4,'Замах и быстрый удар крюком перед собой. Цель начинает кровоточить.'],
-['Крюк для мяса',2.65,'Боб раскручивает крюк, после чего тот на цепи летит вперёд, цепляет врага и тащит к Бобу.'],
-['Бензопила',3.95,'Боб тремя рывками заводит пилу. Потом она ревёт, цепь крутится. Боб несётся на врага и разгоняется с каждым ударом, а в конце замедляется.'],
-['404',4.2,'Боб зависает с ошибкой на экране, а после перезагрузки восстанавливает здоровье и ману.']];
-const box=document.createElement('div');box.className='ink';box.hidden=true;$('innoanim').before(box);
-const el=(tag,p,txt,css)=>{const e=document.createElement(tag);if(txt)e.textContent=txt;if(css)e.style.cssText=css;p.append(e);return e};
-el('h2',box,'Анимации атак');
-const cv=el('canvas',box,'','position:static;display:block;width:100%;height:auto;aspect-ratio:600/340;border-radius:14px;background:#1f343a');cv.width=600;cv.height=340;const c=cv.getContext('2d');
-let cur=0,T=0,slow=1,all=0,on=false,last=0,snd=-1;
-const bar=el('div',box,'','display:flex;flex-wrap:wrap;gap:6px;margin-top:8px'),desc=el('div',box);desc.className='inab';
-const btns=SC.map((q,i)=>{const b=el('button',bar,(i+1)+' '+q[0],'flex:1 1 45%');b.className='sm alt';b.onclick=()=>{all=0;pick(i)};return b});
-const extra=(txt,fn)=>{const b=el('button',bar,txt,'flex:1 1 30%');b.className='sm alt';b.onclick=()=>fn(b)};
-extra('↻ Повтор',()=>pick(cur));extra('▶ Все подряд',()=>{all=1;pick(0)});extra('🐢 Замедление',b=>{slow=slow==1?.35:1;b.className=slow==1?'sm alt':'sm'});
-function pick(i){cur=i;T=0;snd=-1;btns.forEach((b,k)=>b.className=k==i?'sm':'sm alt');desc.textContent=SC[i][2]}
+/* та же разметка и тот же вид, что у осмотра остальных героев */
+const SC=[['Крюк',1.4,'Боб отводит крюк в сторону и рубит им вперёд перед собой.','Удар по дуге на близком расстоянии. Цель вздрагивает, получает урон и начинает кровоточить.'],
+['Крюк для мяса',2.65,'Боб раскручивает крюк на цепи над плечом всё быстрее и бросает его.','Крюк летит вперёд, цепляет врага и тащит его к Бобу. Урон 20.'],
+['Бензопила',3.95,'Боб тремя рывками стартера заводит пилу: дымок, тряска, искры.','Пила ревёт, цепь крутится. Боб идёт на врага и разгоняется с каждым ударом.'],
+['404',4.2,'Боб зависает с ошибкой на экране.','После перезагрузки восстанавливаются здоровье и мана.']];
+const box=document.createElement('div');box.className='ink';box.id='inanimb';box.hidden=true;$('innoanim').before(box);
+box.innerHTML='<h2>Анимации атак</h2><canvas id="anbc"></canvas><div id="anbtabs"></div><div id="anbrow"><button class="anb" id="anbrep">↻ Повтор</button><button class="anb" id="anball">▶ Все подряд</button><button class="anb" id="anbslow">🐢 Замедление: выкл</button></div><div class="andesc" id="anbdesc"></div>';
+const cv=$('anbc'),c=cv.getContext('2d'),W=480,H=300,dpr=Math.min(window.devicePixelRatio||1,2);cv.width=W*dpr;cv.height=H*dpr;
+const deco=[];for(let i=0;i<14;i++)deco.push({x:Math.random()*W,y:Math.random()*H,r:6+Math.random()*18});
+let cur=0,T=0,slow=1,all=0,on=false,last=0,snd=-1,hold=0;
+const btns=SC.map((q,i)=>{const e=document.createElement('button');e.className='anb';e.innerHTML='<b>'+(i+1)+'</b>'+q[0];e.onclick=()=>{setAll(0);pick(i)};$('anbtabs').append(e);return e});
+function setAll(v){all=v;$('anball').classList.toggle('on',!!v)}
+function pick(i){cur=i;T=0;hold=0;snd=-1;btns.forEach((e,k)=>e.classList.toggle('on',k==i));const q=SC[i];
+ $('anbdesc').innerHTML='<h3>'+(i+1)+'. '+q[0]+'</h3><p><i>Анимация персонажа.</i> '+q[2]+'</p><p><i>Эффекты.</i> '+q[3]+'</p>'}
+$('anbrep').onclick=()=>pick(cur);$('anball').onclick=()=>{setAll(1);pick(0)};
+$('anbslow').onclick=e=>{slow=slow==1?.35:1;e.currentTarget.textContent='🐢 Замедление: '+(slow==1?'выкл':'вкл');e.currentTarget.classList.toggle('on',slow!=1)};
 const cl=x=>Math.max(0,Math.min(1,x));
 function frame(now){if(!on)return;requestAnimationFrame(frame);if(!cv.offsetParent){last=now;return}
- T+=Math.min(.05,(now-last)/1000||0)*slow;last=now;if(T>SC[cur][1]){pick(all?(cur+1)%4:cur)}
+ const dt=Math.min(.05,(now-last)/1000||0)*slow;last=now;
+ if(T<SC[cur][1])T+=dt;else{hold+=dt;if(hold>.9)pick(all?(cur+1)%4:cur)}
  const fire=[.25,.25,.3,.2][cur],wu=[0,.45,.75,0][cur];if(snd<0&&T>=fire){snd=0;auInit();play('ab_bob_'+[0,5,4,3][cur])}
  if(cur==1&&snd==0&&T>=fire+wu){snd=1;play('ab_bob_1')}
  if(cur==2&&T>fire+wu&&T<3.15&&Math.floor((T-fire-wu)/.6)+1>snd){snd++;play('ab_bob_2')}
- const bob={x:170,y:180,r:34,face:0,hurtT:0},foe={x:430,y:180};let hit=null,dmg='';
- if(cur==0){foe.x=290;if(T>.25&&T<.55)bob.swing=.55-T;if(T>.42){hit=T-.42;dmg='-14'}}
- if(cur==1){const q=T-wu,out=cl((q-.25)/.35),back=cl((q-.6)/.6);if(T>fire&&q<.25)bob.hwT=fire+wu-T;if(q>.6){hit=q-.6;dmg='-20';foe.x=430-back*190}bob.hx=q>.25&&q<1.2?(q<.6?205+out*225:430-back*190):0}
- if(cur==2){const q=T-wu;foe.x=440;if(T>fire&&q<fire)bob.swT=fire+wu-T;else if(q>=fire&&q<2.4){bob.saw=1;bob.x=170+cl((q-.3)/1.1)*205;if(q>1.2){hit=(q-1.2)%.3;dmg='-1';bob.sawN=Math.floor((q-1.2)/.3)+1}}else if(q>=2.4)bob.x=375}
- if(cur==3){foe.x=1e4;if(T<3.2)bob.err=3.2-T;else{dmg='+HP +мана'}}
- c.save();c.clearRect(0,0,600,340);c.fillStyle='#49524b';c.fillRect(0,70,600,220);
- if(bob.hx){c.strokeStyle='#cfd8e0';c.lineWidth=4;c.setLineDash([9,6]);c.beginPath();c.moveTo(bob.x+20,bob.y);c.lineTo(bob.hx,bob.y);c.stroke();c.setLineDash([]);c.lineWidth=7;c.beginPath();c.arc(bob.hx,bob.y,14,-2.4,1.8);c.stroke()}
- if(foe.x<600){c.fillStyle=hit!=null&&hit<.12?'#fff':'#e8455f';c.strokeStyle='#14201f';c.lineWidth=4;c.beginPath();c.arc(foe.x,foe.y,26,0,7);c.fill();c.stroke();
-  if(hit!=null)for(let i=0;i<6;i++){const w=(T*1.6+i/6)%1;c.fillStyle='#d0182f';c.beginPath();c.arc(foe.x-18+i*7,foe.y+w*46,3.5*(1-w),0,7);c.fill()}}
+ /* расчёт в своих координатах, на экран переводится через X0/Y0 */
+ const bob={x:170,y:180,r:34,face:0,hurtT:0},foe={x:430,y:180};let hit=null,dmg=0,hp=100;
+ if(cur==0){foe.x=290;if(T>.25&&T<.55)bob.swing=.55-T;if(T>.42){hit=T-.42;dmg=14;hp=86}}
+ if(cur==1){const q=T-wu,out=cl((q-.25)/.35),back=cl((q-.6)/.6);if(T>fire&&q<.25)bob.hwT=fire+wu-T;if(q>.6){hit=q-.6;dmg=20;hp=80;foe.x=430-back*190}bob.hx=q>.25&&q<1.2?(q<.6?205+out*225:430-back*190):0}
+ if(cur==2){const q=T-wu;foe.x=440;if(T>.3&&q<.3)bob.swT=fire+wu-T;else if(q>=.3){const k=Math.min(q,2.4);bob.x=170+cl((k-.3)/1.1)*205;if(q<2.4)bob.saw=1;if(q>1.2){const n=Math.min(4,Math.floor((k-1.2)/.3)+1);if(q<2.4){hit=(q-1.2)%.3;dmg=1;bob.sawN=n}hp=100-n}}}
+ if(cur==3){foe.x=1e4;if(T<3.2)bob.err=3.2-T}
+ const s=.75,X0=x=>x*s,Y0=y=>150+(y-180)*s;
+ c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#17292e';c.fillRect(0,0,W,H);c.fillStyle='#1e363b';c.fillRect(0,45,W,210);
+ c.fillStyle='#12211f';for(const d of deco){c.beginPath();c.arc(d.x,d.y,d.r,0,7);c.fill()}
+ c.save();c.translate(0,Y0(0));c.scale(s,s);
+ if(bob.hx){c.beginPath();c.moveTo(bob.x+20,bob.y);c.lineTo(bob.hx,bob.y);c.strokeStyle='#14201f';c.lineWidth=7;c.stroke();c.strokeStyle='#cfd8e0';c.lineWidth=3;c.setLineDash([9,6]);c.stroke();c.setLineDash([]);
+  c.beginPath();c.arc(bob.hx,bob.y,14,-2.4,1.8);c.strokeStyle='#14201f';c.lineWidth=10;c.stroke();c.strokeStyle='#e8eef4';c.lineWidth=5;c.stroke()}
  drawBob(bob,c);
  if(cur==0&&bob.swing){c.strokeStyle='#dfe8f0aa';c.lineWidth=8;c.beginPath();c.arc(bob.x,bob.y,100,-.65,.65);c.stroke()}
- c.font='800 24px Rubik,sans-serif';c.textAlign='center';c.fillStyle=cur==3?'#3ddc6a':'#fff';if(dmg)c.fillText(dmg,cur==3?bob.x:foe.x,120);
- c.restore()}
+ c.restore();
+ const txt=(t,x,y,col,sz)=>{c.fillStyle=col;c.font='700 '+sz+'px system-ui,sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#000a';c.strokeText(t,x,y);c.fillText(t,x,y)};
+ if(foe.x<600){const x=X0(foe.x),y=Y0(foe.y);c.beginPath();c.arc(x,y,17,0,7);c.fillStyle=hit!=null&&hit<.12?'#fff':'#a58be0';c.fill();c.lineWidth=3.5;c.strokeStyle='#ff5b7a';c.stroke();
+  c.fillStyle='#0009';c.fillRect(x-22,y-28,44,5);c.fillStyle='#ff5b7a';c.fillRect(x-22,y-28,44*hp/100,5);
+  if(hit!=null)for(let i=0;i<6;i++){const w=(T*1.6+i/6)%1;c.fillStyle='#d0182f';c.beginPath();c.arc(x-13+i*5,y+w*34,2.6*(1-w),0,7);c.fill()}
+  if(hit!=null&&hit<.8){c.globalAlpha=cl((.8-hit)*2);txt('-'+dmg,x,y-36-hit*22,'#fff',dmg>10?17:12);c.globalAlpha=1}}
+ if(cur==3&&T>=3.2){c.globalAlpha=cl((4.2-T)*2);txt('+HP +мана',X0(bob.x),Y0(bob.y)-52-(T-3.2)*22,'#3ddc6a',17);c.globalAlpha=1}}
 const ri=renderInfo;renderInfo=function(k){ri(k);const me=k=='bob';box.hidden=!me;if(!me){on=false;return}
  $('innoanim').hidden=true;pick(0);all=0;if(!on){on=true;last=performance.now();requestAnimationFrame(frame)}};
 })();
