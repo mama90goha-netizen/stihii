@@ -337,8 +337,8 @@ function drawBob(u,g,c){if(typeof g=='string')c=g;c=c||'#f2d06b';g=g&&g.beginPat
  g.beginPath();g.ellipse(.52*R,0,.42*R,.55*R,0,0,7);g.fillStyle='#17222c';g.fill();
  for(const q of[-1,1]){g.beginPath();g.ellipse(.62*R,q*.27*R,.18*R,.13*R,0,0,7);g.fillStyle=err?'#4fb4ff':'#ff3b4a';g.fill();g.beginPath();g.arc(.67*R,q*.27*R-.04*R,.045*R,0,7);g.fillStyle='#fff';g.fill()}
  /* крюк на корпусе: обычный удар — замах наружу и рубящий взмах вперёд, перед лицом не проходит */
- const line2=(a,b)=>{const S=(col,w,d=[])=>{g.strokeStyle=col;g.lineWidth=w;g.setLineDash(d);g.stroke()};S('#1d2024',a);S('#97adbe',b);S('rgba(150,82,40,.75)',b,[2.5,8]);S('#dde8f0',b*.28);g.setLineDash([])};
- const mount=(x,y)=>{g.beginPath();g.roundRect(x-3.5,y-3.5,7,7,2);g.fillStyle='#5d7082';g.fill();g.lineWidth=1.2;g.strokeStyle='#26313b';g.stroke();O(x,y,1.4,'#d5e0e8')};
+ const line2=(a,b)=>{const S=(col,w,d=[])=>{g.strokeStyle=col;g.lineWidth=w;g.setLineDash(d);g.stroke()};S('#1d2024',b+1.2);S('#97adbe',b);S('rgba(150,82,40,.75)',b,[2.5,8]);S('#dde8f0',b*.28);g.setLineDash([])};
+ const mount=(x,y)=>{g.beginPath();g.roundRect(x-3.5,y-3.5,7,7,2);g.fillStyle='#5d7082';g.fill();g.lineWidth=.6;g.strokeStyle='#26313b';g.stroke();O(x,y,1.4,'#d5e0e8')};
  if(hw<0){let ang=-.15,ex=0;
   if(u.swing>0){const p=Math.max(0,Math.min(1,1-u.swing/.3)),mix=(a,b,q)=>a+(b-a)*q;
    if(p<.3){const q=p/.3;ang=mix(-.15,-1,q);ex=mix(0,-2,q)}
@@ -351,10 +351,10 @@ function drawBob(u,g,c){if(typeof g=='string')c=g;c=c||'#f2d06b';g=g&&g.beginPat
   mount(mx,hy)}
  /* бензопила в правом кулаке */
  g.save();g.translate(.74*R,.68*R);g.rotate(saw?Math.sin(t*22)*.2-.3:.1);g.scale(1.3,1.3);const steel=(y0,y1)=>{const q=g.createLinearGradient(0,y0,0,y1);q.addColorStop(0,'#dde8f0');q.addColorStop(.55,'#97adbe');q.addColorStop(1,'#6b8092');return q},dot=(x,y,rr,f)=>{g.fillStyle=f;g.beginPath();g.arc(x,y,rr,0,7);g.fill()},cut=(x,y,x2,y2)=>{g.strokeStyle='rgba(40,50,60,.7)';g.lineWidth=.7;g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke()};
-  g.beginPath();g.roundRect(8,-4,17,8,4);g.fillStyle=steel(-4,4);g.fill();g.strokeStyle='#1d2024';g.lineWidth=1.3;g.stroke();
-  g.lineWidth=1.2;for(let i=0;i<5;i++){const x=11+(i*3.2+(saw?t*50:0))%13;g.beginPath();g.moveTo(x,-4);g.lineTo(x+1.6,-6.5);g.moveTo(x,4);g.lineTo(x+1.6,6.5);g.stroke()}
+  g.beginPath();g.roundRect(8,-4,17,8,4);g.fillStyle=steel(-4,4);g.fill();g.strokeStyle='#1d2024';g.lineWidth=.6;g.stroke();
+  g.lineWidth=.8;for(let i=0;i<5;i++){const x=11+(i*3.2+(saw?t*50:0))%13;g.beginPath();g.moveTo(x,-4);g.lineTo(x+1.6,-6.5);g.moveTo(x,4);g.lineTo(x+1.6,6.5);g.stroke()}
   dot(20,1.5,1.7,'rgba(150,82,40,.65)');cut(13,-1,18,.5);dot(22,0,.9,'#d5e0e8');
-  g.beginPath();g.roundRect(0,-5.5,11,11,3);g.fillStyle=steel(-5.5,5.5);g.fill();g.strokeStyle='#1d2024';g.lineWidth=1.3;g.stroke();
+  g.beginPath();g.roundRect(0,-5.5,11,11,3);g.fillStyle=steel(-5.5,5.5);g.fill();g.strokeStyle='#1d2024';g.lineWidth=.6;g.stroke();
   dot(8,2.5,2.4,'rgba(150,82,40,.65)');dot(2.5,-3,1.4,'rgba(190,105,45,.75)');cut(3,1,7,-2);
   for(const[x,y]of[[1.8,-3.7],[9.2,-3.7],[1.8,3.7],[9.2,3.7]])dot(x,y,.7,'#d5e0e8');g.restore();
   /* заводка пилы: три рывка стартера и дымок */
@@ -3702,14 +3702,18 @@ setInterval(()=>{
  if(!rec||rec.g!==G){rec={g:G,a:{c:0,sum:0,bag:[],buy:[]},b:{c:0,sum:0,bag:[],buy:[]},all:new Map(),m:[[0,0]],done:0};$('mstat')?.remove()}
  if(rec.done)return;for(const h of G.u){if(h.t!='h')continue;let q=rec.all.get(h.id);if(!q)rec.all.set(h.id,q={me:h===G.me,team:h.team,c:0,sum:0,bag:[],buy:[]});track(h,q);const A=G.army&&G.army[h.team];if(A&&A.s===h.slot&&!q.flag){q.flag=1;q.buy.push([A.t,'army'])}}
   const tot=own=>[...rec.all.values()].filter(q=>(q.team==G.me.team)==own).reduce((a,q)=>a+q.sum,0);rec.a.sum=tot(true);rec.b.sum=tot(false);
- const n=Math.floor(G.time/60);while(rec.m.length<=n)rec.m.push([rec.a.sum,rec.b.sum]);
- if(G.over||!$('end').hidden){rec.done=1;const G_over=G.over,G_team=G.me.team,mx=G.size==2&&G.mode?4:1,early=G.sur!=null&&G.time<180;rec.m.push([rec.a.sum,rec.b.sum]);rec.t=G.time;last=rec;rec.team=G.me.team;rec.two=G.size==2;
+ const n=Math.floor(G.time/60);while(rec.m.length<=n)rec.m.push([rec.a.sum,rec.b.sum,advNow(rec)]);
+ if(G.over||!$('end').hidden){rec.done=1;const G_over=G.over,G_team=G.me.team,mx=G.size==2&&G.mode?4:1,early=G.sur!=null&&G.time<180;rec.m.push([rec.a.sum,rec.b.sum,advNow(rec)]);rec.t=G.time;last=rec;rec.team=G.me.team;rec.two=G.size==2;
   rec.h=G.u.filter(u=>u.t=='h').map(h=>({team:h.team,kl:h.kl|0,deaths:h.deaths|0,dmgH:h.dmgH||0,dmgB:h.dmgB||0,lv:h.lv||1}));
   const k=G.kills[G.me.team]||0,win=(G.kills&&$('end').textContent.match(/Победа|Victory/))?1:0,el=G.me.el;
   setTimeout(()=>{if(early)return;const w=(G_over==1||G_over==2)&&(G_over==1?0:1)==G_team?1:0;P.games++;P.wins+=w;P.kills+=k;P.m[el]=(P.m[el]||0)+(w?100:50)*mx;save()},300);
   const b=document.createElement('button');b.id='mstat';b.textContent=T('📈 Статистика матча','📈 Match stats');b.onclick=stats;$('end').append(b)}
 },500);
 const item=k=>{const I=window.ITEMS&&ITEMS[k];return{n:I?I.n:NM[k]?NM[k][0]:k,img:window.IMGS&&IMGS[k]}};
+/* преимущество своей команды: монеты + уровни + убийства + постройки */
+function advNow(rec){const us=G.me.team,sg=t=>t==us?1:-1;let v=rec.a.sum-rec.b.sum;
+ for(const u of G.u){if(u.t=='h')v+=sg(u.team)*(150*(u.lv||1)+100*(u.kl|0));else if((u.t=='t'||u.t=='b')&&!u.dead)v+=sg(u.team)*(200+400*Math.max(0,u.hp)/u.mh)}
+ return Math.round(v)}
 function stats(){const R=last;if(!R)return;const m=R.m,G_='#5fd68a',B_='#ff7b7b';
  const us=R.two?T('Ваша команда','Your team'):T('Вы','You'),them=R.two?T('Враги','Enemies'):T('Соперник','Opponent');
  const side=mine=>R.h.filter(h=>(h.team==R.team)==mine),sum=(l,k)=>Math.round(l.reduce((a,h)=>a+h[k],0));
@@ -3717,18 +3721,19 @@ function stats(){const R=last;if(!R)return;const m=R.m,G_='#5fd68a',B_='#ff7b7b'
  /* строка сравнения: числа по краям, полоска показывает долю */
  const cmp=(name,a,b,less)=>{const all=a+b,w=all?a/all*100:50,better=a==b?0:(a>b)!=!!less?1:2;
   return`<div class="stc"><div><b style="color:${better==1?G_:'#eaf0e8'}">${a}</b><span>${name}</span><b style="color:${better==2?B_:'#eaf0e8'}">${b}</b></div><div class="stb"><i style="width:${w}%"></i></div></div>`};
- const diff=fin[0]-fin[1];
- const verdict=diff==0?T('Монет заработано поровну','Coins earned: even'):diff>0?T('Ваше преимущество по монетам','Your coin lead')+': +'+diff:T('Преимущество врага по монетам','Enemy coin lead')+': +'+(-diff);
- const top=Math.ceil(Math.max(10,...m.flat())/100)*100,X0=38,W0=264,px=i=>X0+i/Math.max(1,m.length-1)*W0,py=v=>112-v/top*100;
- const line=(j,c)=>`<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" points="${m.map((v,i)=>px(i)+','+py(v[j])).join(' ')}"/>`;
- const grid=[0,.5,1].map(k=>`<line x1="${X0}" x2="${X0+W0}" y1="${py(top*k)}" y2="${py(top*k)}" stroke="#ffffff22"/><text x="${X0-5}" y="${py(top*k)+3}" text-anchor="end" fill="#9fb3b0" font-size="9">${Math.round(top*k)}</text>`).join('');
+ const adv=m.map(v=>v[2]||0),max=Math.max(500,...adv.map(Math.abs)),X0=38,W0=264,px=i=>X0+i/Math.max(1,m.length-1)*W0,py=v=>62-v/max*50;
+ const lead=Math.round(100*adv.filter(v=>v>0).length/Math.max(1,adv.filter(v=>v!=0).length)),last_=adv[adv.length-1];
+ const verdict=!adv.some(v=>v)?T('Силы были равны','The match was even'):lead>=50?T('Дольше вела ваша сторона','Your side led longer')+': '+lead+'%':T('Дольше вели враги','The enemy led longer')+': '+(100-lead)+'%';
+ const pts=adv.map((v,i)=>px(i)+','+py(v)).join(' '),area=`${X0},62 ${pts} ${px(m.length-1)},62`;
+ const half=(id,y,c)=>`<clipPath id="${id}"><rect x="${X0}" y="${y}" width="${W0}" height="52"/></clipPath><g clip-path="url(#${id})"><polygon points="${area}" fill="${c}55"/><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/></g>`;
+ const chart=half('advu',10,G_)+half('advd',62,B_)+`<line x1="${X0}" x2="${X0+W0}" y1="62" y2="62" stroke="#ffffff55"/><text x="${X0+3}" y="16" text-anchor="start" fill="${G_}" font-size="9">${us}</text><text x="${X0+3}" y="112" text-anchor="start" fill="${B_}" font-size="9">${them}</text>`;
  const buys=(b,c,name)=>`<div class="stbuy"><b style="color:${c}">${name}</b><div>${b.buy.length?b.buy.map(([t,k])=>{const I=item(k);return`<figure>${I.img?`<img src="${I.img}" alt="">`:''}<figcaption><span>${I.n}</span><small>${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}</small></figcaption></figure>`}).join(''):`<em>${T('ничего не куплено','nothing bought')}</em>`}</div></div>`;
  const d=sheet(`<h2>${T('Статистика матча','Match stats')}</h2>
  <div class="stc sth"><div><b style="color:${G_}">${us}</b><span>${Math.floor(R.t/60)}:${String(Math.floor(R.t%60)).padStart(2,'0')}</span><b style="color:${B_}">${them}</b></div></div>
  <div>${cmp(T('Убийства','Kills'),sum(A,'kl'),sum(Z,'kl'))}${cmp(T('Смерти','Deaths'),sum(A,'deaths'),sum(Z,'deaths'),1)}${cmp(T('Урон по героям','Damage to heroes'),sum(A,'dmgH'),sum(Z,'dmgH'))}${cmp(T('Урон по башням и базе','Damage to towers and base'),sum(A,'dmgB'),sum(Z,'dmgB'))}${cmp(T('Заработано монет','Coins earned'),R.a.sum,R.b.sum)}</div>
- ${R.two?`<div><small>${T('Монеты и покупки: вы и один из соперников.','Coins and purchases: you and one opponent.')}</small></div>`:''}
+ 
  <h3>${verdict}</h3>
- <div><small>${T('Сколько монет заработано к каждой минуте','Coins earned by each minute')}</small><svg viewBox="0 0 310 128" style="width:100%">${grid}${line(1,B_)}${line(0,G_)}<text x="${X0}" y="125" fill="#9fb3b0" font-size="9">0 ${T('мин','min')}</text><text x="${X0+W0}" y="125" fill="#9fb3b0" font-size="9" text-anchor="end">${Math.ceil(R.t/60)} ${T('мин','min')}</text></svg></div>
+ <div><small>${T('Кто был в выигрышной позиции (монеты, уровни, убийства, башни)','Who was winning (coins, levels, kills, towers)')}</small><svg viewBox="0 0 310 128" style="width:100%">${chart}<text x="${X0}" y="125" fill="#9fb3b0" font-size="9">0 ${T('мин','min')}</text><text x="${X0+W0}" y="125" fill="#9fb3b0" font-size="9" text-anchor="end">${Math.ceil(R.t/60)} ${T('мин','min')}</text></svg></div>
  <h3>${T('Покупки по порядку','Purchases in order')}</h3>${(()=>{let al=0,en=0;return[...R.all.values()].sort((p,q)=>(q.me-p.me)||((q.team==R.team)-(p.team==R.team))).map(q=>q.me?buys(q,G_,T('Вы','You')):q.team==R.team?buys(q,G_,T('Союзник','Ally')+' '+(++al)):buys(q,B_,T('Враг','Enemy')+' '+(++en))).join('')})()}`);
  d.classList.add('stats')}
 window.heroPic=pic;pb.onclick=profile;
