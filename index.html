@@ -5768,7 +5768,15 @@ const rarity=p=>p>=400?[L('Легендарный','Legendary'),'#ffb42e']:p>=30
 const gift=c=>`<svg class="gift" viewBox="0 0 64 64"><ellipse cx="32" cy="57" rx="23" ry="5" fill="#0006"/><rect x="11" y="28" width="42" height="28" rx="5" fill="#a43a34" stroke="#1d2024" stroke-width="3"/><rect x="7" y="19" width="50" height="13" rx="4" fill="#c2483f" stroke="#1d2024" stroke-width="3"/><path d="M27 19h10v37H27z" fill="#f2d16b" stroke="#1d2024" stroke-width="2"/><path d="M32 19C20 20 12 13 18 7s13 3 14 12C33 10 40 1 46 7s-2 13-14 12Z" fill="#f2d16b" stroke="#1d2024" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="19" r="4.5" fill="#dfff00" stroke="#1d2024" stroke-width="2.5"/></svg>`;
 let ov;const open=()=>{ov&&ov.remove();ov=E('div','',document.body);ov.id='skov';return ov};const back=f=>E('button',L('✕ Закрыть','✕ Close'),ov).onclick=f||(()=>ov.remove());
 const head=t=>E('h2',t,ov);
-const money=par=>E('div',CR+' '+S.sh,par,'money');
+const money=par=>{const m=E('div','',par,'money');m.innerHTML=CR+' '+S.sh;const plus=document.createElement('button');plus.textContent='+';plus.setAttribute('aria-label',L('Купить осколки','Buy shards'));plus.style.cssText='width:42px;height:42px;padding:0;margin-right:10px;border-radius:50%;font-size:30px;font-weight:bold;line-height:1;vertical-align:middle;border:2px solid #dfff00;background:#1b2a30;color:#dfff00';plus.onclick=buyShards;const wrap=document.createElement('div');wrap.style.cssText='display:flex;justify-content:flex-end;align-items:center';m.before(wrap);wrap.append(plus,m);return wrap};
+/* окно покупки осколков: 2 осколка = 1 ₽. Начислять осколки должен только сервер после оплаты */
+function buyShards(){const o=E('div','',document.body);o.style.cssText='position:fixed;inset:0;z-index:70;background:#000b;display:flex;align-items:center;justify-content:center;padding:12px';
+ const b=E('div','<h3 style="margin:0 0 8px;color:#f2d06b">'+L('Купить осколки','Buy shards')+'</h3><label>'+CR+' <b id="bs_s"></b></label><input id="bs_a" type="range" min="10" max="1000" step="5" value="100" aria-label="shards" style="width:100%;accent-color:#dfff00"><label><b id="bs_r"></b> ₽</label><input id="bs_b" type="range" min="10" max="1000" step="5" value="100" aria-label="rubles" style="width:100%;accent-color:#f2d06b"><div id="bs_m" style="min-height:1.4em;margin:6px 0"></div>',o);
+ b.style.cssText='width:min(420px,100%);max-height:100%;overflow:auto;background:#141f24;color:#eaf0e8;border:3px solid #8a6a32;border-radius:18px;padding:16px;text-align:center;font-size:20px';
+ const q=id=>b.querySelector('#bs_'+id),A=q('a'),B=q('b');A.min=20;A.max=2000;A.step=10;A.value=200;
+ const set=rub=>{A.value=rub*2;B.value=rub;q('s').textContent=rub*2;q('r').textContent=rub};A.oninput=()=>set(A.value/2);B.oninput=()=>set(+B.value);set(100);
+ const btn=(t,f)=>{const e=E('button',t,b);e.style.cssText='margin:4px;padding:10px 18px;border:2px solid #f2d06b;border-radius:12px;background:#1b2a30;color:#eaf0e8;font-size:18px;font-weight:bold';e.onclick=f};
+ btn(L('Оплатить','Pay'),()=>{q('m').textContent=L('Оплата пока не подключена.','Payments are not connected yet.')});btn(L('✕ Закрыть','✕ Close'),()=>o.remove())}
 /* лавка по наброску: слева предложения 2-2-1, справа продавец за лавкой, над ним баланс (на узком экране продавец сверху) */
 function shop(say,cheer){refresh();const y=ov?ov.scrollTop:0;open();ov.classList.add('shop');head(L('Лавка скинов','Skin shop'));const row=E('div','',ov,'srow'),box=E('div','',row,'offers'),side=E('div','',row,'side');
  money(side);E('div',say||L(...TALK[Math.random()*TALK.length|0]),side,'say');const kc=E('canvas','',side,'keeper');kc.width=720;kc.height=500;keeperScene(kc,cheer);
@@ -5785,8 +5793,8 @@ function shop(say,cheer){refresh();const y=ov?ov.scrollTop:0;open();ov.classList
  E('button',L('🎨 Мои скины','🎨 My skins'),foot).onclick=()=>wardrobe('fire');
  back();ov.scrollTop=y}
 /* осмотр: настоящий бой с манекеном, кадр берётся с игрового холста */
-let scene=0;
-function look(k,el){const s=SK[k];el=el||s[0];open();ov.classList.add('look');head(k?L(s[1],s[2]):EL[el].n);money(ov);
+let scene=0,fromEl,fromInfo=false;
+function look(k,el){fromEl=el;fromInfo=!$('info').hidden;const s=SK[k];el=el||s[0];open();ov.classList.add('look');head(k?L(s[1],s[2]):EL[el].n);money(ov);
  const cv=E('canvas','',ov,'stage');cv.width=cv.height=1080;const bar=E('div','',ov);
  start({size:1,mode:'ai',diff:1,slots:[{s:0,el,me:1},{s:2,el:el=='water'?'fire':'water'}]});window.skinNow=k;
  const me=G.me,foe=G.u.find(h=>h.t=='h'&&h!==me),x0=1200,y0=320;let walk=0,cur=0,next=0;
@@ -5796,9 +5804,12 @@ function look(k,el){const s=SK[k];el=el||s[0];open();ov.classList.add('look');he
  const id=++scene,tick=now=>{if(id!=scene||!ov.isConnected)return;G.u=G.u.filter(u=>u===me||u===foe);me.lv=20;me.skin=k;me.mana=me.mm=999;me.hp=me.mh;me.dead=false;foe.hp=foe.mh=9999;foe.stun=1;foe.dead=false;foe.x=x0+110;foe.y=y0;G.wt=99;
   if(walk){me.x=x0+Math.sin(now/600)*90;me.y=y0+50;me.face=Math.cos(now/600)>0?0:Math.PI}else{me.x=x0;me.y=y0;if(now>next){next=now+(cur>1?5500:2200);me.cds=[0,0,0,0];me.face=0;cast(me,cur,{x:foe.x,y:foe.y},1)}}
   const g=cv.getContext('2d'),c=X.canvas,d=Math.min(c.width,c.height)*.6;g.imageSmoothingQuality='high';g.drawImage(c,(c.width-d)/2,(c.height-d)/2,d,d,0,0,1080,1080);requestAnimationFrame(tick)};requestAnimationFrame(tick);
- if(k){const own=S.own.includes(k);E('button',own?L('Надеть','Equip'):L('Купить за ','Buy for ')+s[3]+' '+CR,ov).onclick=async()=>{reload_();const own=S.own.includes(k);if(!own){if(S.sh<s[3])return alert(L('Осколков пока маловато','Not enough shards'));if(S.srv){const w=await wal('buy',{k});if(!w||!w.own.includes(k))return alert(noNet())}else{S.sh-=s[3];S.own.push(k)}}S.eq[s[0]]=k;save();leave()}}
+ if(k){const own=S.own.includes(k);E('button',own?L('Надеть','Equip'):L('Купить за ','Buy for ')+s[3]+' '+CR,ov).onclick=async()=>{reload_();const own=S.own.includes(k);if(!own){if(S.sh<s[3])return toast_(L('Осколков пока маловато','Not enough shards'));if(S.srv){const w=await wal('buy',{k});if(!w||!w.own.includes(k))return toast_(noNet())}else{S.sh-=s[3];S.own.push(k)}}S.eq[s[0]]=k;save();leave()}}
  back(leave)}
-const leave=()=>{try{sessionStorage.setItem('skret','1')}catch(e){}location.reload()};
+/* выход из осмотра без перезагрузки: лобби не мелькает, полный экран и поворот сохраняются */
+const beam0=window.beamIntent;
+const toast_=t=>{const e=E('div',t,document.body);e.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:80;max-width:90%;padding:10px 16px;border-radius:12px;background:#f4ead0;color:#2b2014;text-align:center';setTimeout(()=>e.remove(),2600)};
+const leave=()=>{const el=fromEl;scene++;window.skinNow=null;window.beamIntent=beam0;G=null;$('hud').hidden=true;$('rot').hidden=true;$('menu').hidden=fromInfo;$('info').hidden=!fromInfo;rs();el?wardrobe(el):shop()};
 function wardrobe(el){open();head(L('Мои скины','My skins'));money(ov);const tabs=E('div','',ov);for(const e in EL)if(e=='bob'||FN[e])E('button',EL[e].n,tabs).onclick=()=>wardrobe(e);const box=E('div','',ov,'cards');
  for(const k of['',...S.own.filter(k=>SK[k]&&SK[k][0]==el)]){const c=E('div','',box,'card'),cv=E('canvas','',c);cv.width=cv.height=150;pic(cv,k,el);E('div',(k?L(SK[k][1],SK[k][2]):L('Обычный','Default'))+((S.eq[el]||'')==k?' ✔':''),c);E('button',L('🔍 Осмотреть','🔍 Inspect'),c).onclick=e=>{e.stopPropagation();look(k,el)};c.onclick=()=>{S.eq[el]=k;save();wardrobe(el)}}back()}
 const wb=()=>{const b=E('button',L('🎨 Поменять скин','🎨 Change skin'),null,'skbtn');b.onclick=()=>{const t=b.nextSibling&&b.nextSibling.id=='shopbtn'?'':(b.parentNode&&b.parentNode.textContent)||'';wardrobe(Object.keys(EL).find(e=>(e=='bob'||FN[e])&&t.includes(EL[e].n))||'fire')};return b};
@@ -5910,6 +5921,17 @@ for(const name of['fillText','strokeText']){const f=C2[name];C2[name]=function(t
  parts.forEach((q,i)=>{if(i%2){const im=img[MAP[q]],mid=this.textBaseline=='middle'?y:y-px*.36;if(name=='fillText'&&im.complete&&im.naturalWidth)this.drawImage(im,cx,mid-w/2,w,w)}else if(q)f.call(this,q,cx,y);cx+=widths[i]});
  this.textAlign=al}}
 })();
+</script>
+<script>
+/* онлайн у гостя: позиции рисуются с небольшой задержкой (0,1 с) по времени хоста, поэтому неровный пинг не дёргает героев */
+(()=>{let rt=null,game=null;const D=.1;
+ const as=applySnap;applySnap=function(s){as(s);if(game!==G){game=G;rt=null}
+  for(const u of G.u){if(u.tx==null)continue;let b=u.buf||(u.buf=[]);const l=b[b.length-1];if(l&&(s.T<l[0]||Math.hypot(u.tx-l[1],u.ty-l[2])>150))b.length=0;b.push([s.T,u.tx,u.ty]);if(b.length>12)b.shift()}
+  G.lastT=s.T;if(rt==null||Math.abs(s.T-D-rt)>.4)rt=s.T-D};
+ const ug=updG;updG=function(dt){const was=G.u.map(u=>[u,u.x,u.y]);ug(dt);if(rt==null||game!==G)return;
+  rt+=dt*(1+Math.max(-.15,Math.min(.15,(G.lastT-D-rt)*1.5)));
+  for(const[u,x,y]of was){const b=u.buf;if(!b||!b.length)continue;let i=b.length-1;while(i>0&&b[i-1][0]>rt)i--;const q=b[i],a=b[i-1]||q,span=q[0]-a[0];
+   const k=span>0?Math.max(0,Math.min((rt-a[0])/span,1+Math.min(.1,span)/span)):1;u.x=a[1]+(q[1]-a[1])*k;u.y=a[2]+(q[2]-a[2])*k}}})();
 </script>
 </body>
 </html>
